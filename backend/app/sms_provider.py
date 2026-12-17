@@ -50,7 +50,9 @@ class Melipayamak:
         except Exception:
             # Transport exceptions may contain the full credential URL. Never propagate them.
             raise SmsUnavailable('provider_unavailable') from None
-        if not isinstance(data,dict) or data.get('status') not in (None,''):
+        # Live OTP API returns this exact success status with a valid code.
+        # Do not accept arbitrary nonempty status values or relax notice handling.
+        if not isinstance(data,dict) or data.get('status') not in (None,'','عملیات موفق'):
             raise SmsUnavailable('provider_rejected')
         code = data.get('code')
         if not isinstance(code,str) or not re.fullmatch(r'[0-9]{4,10}',code):
