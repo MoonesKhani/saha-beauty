@@ -36,7 +36,7 @@ def auth_app(tmp_path,request):
     app=create_app(settings);calls=[]
     def transport(url,body):
         assert url=='https://console.melipayamak.com/api/send/otp/'+KEY
-        calls.append(body);return {'code':CODE,'status':''}
+        calls.append(body);return {'code':CODE,'status':'عملیات موفق'}
     app.state.sms_provider=Melipayamak(settings,transport=transport)
     with TestClient(app,base_url='https://testserver') as client:
         yield client,app,settings,calls
