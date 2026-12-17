@@ -79,3 +79,27 @@ def test_secret_prompt_never_falls_back_to_visible_input(tmp_path):
     assert (backup/'environment').read_bytes()==env.read_bytes()
     assert (backup.stat().st_mode & 0o777)==0o700
     assert ((backup/'environment').stat().st_mode & 0o777)==0o600
+
+
+@pytest.mark.parametrize('status',[None,'','عملیات موفق'])
+def test_otp_accepts_documented_and_observed_success_status(status):
+    settings=Settings(sms_live_enabled=True,otp_contract_confirmed=True,
+        melipayamak_api_key=SecretStr('offline-provider-key-fixture'))
+    provider=Melipayamak(settings,lambda *_:{'code':'056455','status':status})
+    assert provider.send_otp('09123456789')=='056455'
+
+
+@pytest.mark.parametrize('data',[
+    {'code':'056455','status':'خطا'},
+    {'code':'056455','status':'عملیات ناموفق'},
+    {'code':'056455','status':'عملیات موفق نیست'},
+    {'code':'056455','status':False},
+    {'code':123456,'status':'عملیات موفق'},
+    {'code':'bad','status':'عملیات موفق'},
+    {'status':'عملیات موفق'},
+])
+def test_otp_rejects_errors_and_invalid_codes_even_with_success_status(data):
+    settings=Settings(sms_live_enabled=True,otp_contract_confirmed=True,
+        melipayamak_api_key=SecretStr('offline-provider-key-fixture'))
+    with pytest.raises(SmsUnavailable):
+        Melipayamak(settings,lambda *_:data).send_otp('09123456789')
