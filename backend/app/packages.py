@@ -56,5 +56,8 @@ def mount_packages(app, session):
     def quote(data:QuoteInput, db=Depends(session)):
         return quote_package(db, data.package_code, data.service_codes)
     @app.get('/api/v1/gallery')
-    def gallery(db=Depends(session)):
-        return {'items':[out(p) for p in db.scalars(select(GalleryImage).where(GalleryImage.is_active.is_(True)).order_by(GalleryImage.id))]}
+    def gallery(db=Depends(session), collection: str = "portfolio"):
+        groups = {"certificates": ["certificate","course"], "trends": ["trend"], "daily": ["daily"]}
+        category = GalleryImage.category
+        visible = category.in_(groups[collection]) if collection in groups else category.not_in(sum(groups.values(), []))
+        return {'items':[out(p) for p in db.scalars(select(GalleryImage).where(GalleryImage.is_active.is_(True), visible).order_by(GalleryImage.id))]}

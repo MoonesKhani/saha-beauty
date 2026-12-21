@@ -10,3 +10,20 @@
 @media(max-width:700px){.admin-layout{display:block}.sidebar{position:relative;height:auto;padding:15px 17px;gap:16px;border-left:0;border-bottom:1px solid var(--line)}.sidebar .wordmark{font-size:28px;padding:0;line-height:1.9}.sidebar .wordmark small{display:none}.sidebar nav{flex-direction:row;overflow-x:auto;padding-bottom:5px;gap:7px;max-width:100%}.nav-item{padding:8px 12px;min-height:43px;font-size:12px}.nav-item svg{width:17px;height:17px}.nav-caption,.sidebar-bottom{display:none}.admin-main{padding:18px 15px}.admin-topbar{gap:10px;margin-bottom:18px}.admin-topbar p{font-size:11px}.topbar-actions{gap:6px}.topbar-actions button{font-size:10px;padding:6px 9px;min-height:38px}.connection-pill{font-size:9px;padding:5px 8px}.demo-banner{align-items:flex-start;flex-direction:column;gap:10px;font-size:11px;padding:13px}.page-heading{margin-top:12px;align-items:flex-start}.page-heading h1{font-size:25px}.page-heading p{font-size:11px}.page-heading .primary{font-size:11px;min-height:42px;padding:9px 13px;white-space:nowrap}.page-heading .eyebrow{font-size:9px}.welcome-card{padding:24px;min-height:185px;gap:12px}.welcome-card h2{font-size:21px}.welcome-card p{font-size:12px}.welcome-mark{font-size:40px;padding:0}.metrics-grid{gap:12px;margin-top:16px}.metric-card{padding:17px 14px;gap:7px;border-radius:17px}.metric-card strong{font-size:25px}.metric-card small{font-size:10px}.metric-symbol{width:34px;height:34px;border-radius:12px}.metric-symbol svg{width:18px;height:18px}.panel-card{padding:18px}.dashboard-columns{gap:15px}.search-box{max-width:260px;padding-inline:10px}.search-box input{font-size:11px}.list-toolbar{gap:10px}.list-toolbar>span{font-size:10px}.list-toolbar .search-box>span{display:none}th,td{padding:14px;font-size:11px}.row-actions button{min-height:44px}.admin-footer{flex-direction:column;gap:6px;font-size:10px}.form-grid{grid-template-columns:minmax(0,1fr)}.record-dialog{padding:22px;max-height:92vh}.dialog-heading h2{font-size:19px}.dialog-actions button{font-size:12px}.pagination{justify-content:center}.leisure-page{padding:18px}.leisure-header .wordmark{font-size:29px}.leisure-header .quiet-button{font-size:11px}.leisure-nav{gap:7px}.leisure-nav a{font-size:11px;padding:9px 14px}.leisure-intro{padding-top:10px}.leisure-intro h1{font-size:30px}.leisure-intro p{font-size:13px}.leisure-grid{grid-template-columns:minmax(0,1fr);gap:16px}.leisure-card{padding:25px;min-height:220px}.login-card{padding:27px}.welcome-card:before{width:160px;height:160px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .welcome-card .eyebrow{color:#f4d6e7}
+
+.salon-settings,.salon-reply{
+  width:min(100%,640px);padding:22px;background:var(--surface);border-radius:var(--radius);
+  border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink)
+}
+.salon-settings label{display:flex;gap:12px;align-items:center;min-height:40px}
+.salon-settings input[type=checkbox]{width:18px;height:18px;accent-color:var(--rose)}
+.salon-settings input[type=number]{max-width:110px;margin:4px 0}
+.salon-settings button{margin-top:16px}
+.salon-reply{width:min(90vw,460px)}
+.salon-reply::backdrop{background:#34253088}
+.salon-reply form{display:grid;gap:12px;overflow-wrap:anywhere}
+.salon-reply textarea{resize:vertical;min-height:100px}
+.saha-admin .sidebar{overflow-y:auto;gap:16px}
+.saha-admin .sidebar nav{flex-shrink:0}
+.saha-admin .nav-item{white-space:normal;line-height:1.55}
+@media(max-width:800px){.saha-admin .nav-item{white-space:nowrap}}

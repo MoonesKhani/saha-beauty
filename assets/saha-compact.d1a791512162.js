@@ -16,8 +16,18 @@ function syncArrows(){
  });
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(syncArrows);}
+function filterServices(kind){
+ const track=document.getElementById('service-cards');
+ document.querySelectorAll('.service-groups button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.group===kind)));
+ track.querySelectorAll('[data-kind]').forEach(card=>card.hidden=kind!=='all'&&card.dataset.kind!==kind);
+ track.scrollLeft=0;
+ schedule();
+}
 function click(event){
  if(!(event.target instanceof Element))return;
+ const group=event.target.closest('.service-groups button');
+ if(group)filterServices(group.dataset.group);
+ if(event.target.closest('.compact-show-services'))filterServices('all');
  if(event.target.closest('footer [data-admin-entry-logo]')){
   const now=performance.now();
   if(!adminClicks||now-adminStarted>3000){adminClicks=0;adminStarted=now;}
@@ -39,7 +49,7 @@ async function submitReview(event){
  const member=form.closest('dialog').dataset.member;
  if(member)payload.message='['+member+'] '+payload.message;
  const fingerprint=JSON.stringify(payload);if(fingerprint!==reviewFingerprint){reviewId=crypto.randomUUID();reviewFingerprint=fingerprint;}reviewSaving=true;button.disabled=true;status.textContent='در حال ارسال…';
- try{const response=await fetch('/api/v1/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,request_id:reviewId})});const data=await response.json();if(!response.ok||data.status!=='received')throw new Error(typeof data.detail==='string'?data.detail:'نظر ارسال نشد؛ اتصال به سرور سالن را بررسی کن.');status.textContent='نظرت برای بررسی به سالن رسید ♡ هنوز عمومی نشده.';form.reset();reviewId=null;reviewFingerprint=null;}catch(e){status.textContent=e instanceof SyntaxError?'نظر ارسال نشد؛ سرور دریافت نظر هنوز متصل نیست.':e.message;}finally{reviewSaving=false;button.disabled=false;}
+ try{const response=await fetch('/api/v1/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,request_id:reviewId})});const data=await response.json();if(!response.ok||data.status!=='received')throw new Error(typeof data.detail==='string'?data.detail:'نظر ارسال نشد؛ اتصال به سرور سالن را بررسی کن.');status.textContent='نظرت به سالن رسید ♡';form.reset();reviewId=null;reviewFingerprint=null;}catch(e){status.textContent=e instanceof SyntaxError?'نظر ارسال نشد؛ سرور دریافت نظر هنوز متصل نیست.':e.message;}finally{reviewSaving=false;button.disabled=false;}
 }
 document.addEventListener('submit',submitReview);
 const observer=new MutationObserver(schedule);observer.observe(document.documentElement,{childList:true,subtree:true});
@@ -48,6 +58,29 @@ window.__sahaCompactCleanup=()=>{document.removeEventListener('submit',submitRev
 })();
 
 (() => {
+ async function refreshMenu(){
+  const nav=document.querySelector('.saha-more nav');
+  if(!nav)return;
+  try{
+   const response=await fetch('/api/v1/salon/menu',{cache:'no-store'});
+   if(!response.ok)return;
+   const {links,pages}=await response.json();
+   if(!Array.isArray(links)||!pages)return;
+   const existing=[...nav.querySelectorAll('a')];
+   if(existing.length===links.length&&existing.every((a,i)=>a.getAttribute('href')===links[i]&&a.textContent===pages[links[i]]))return;
+   const fragment=document.createDocumentFragment();
+   for(const path of links){
+    if(!/^\/[a-z-]+\.html$/.test(path)||!pages[path])continue;
+    const link=document.createElement('a');link.href=path;link.textContent=pages[path];fragment.append(link);
+   }
+   existing.forEach(a=>a.remove());nav.prepend(fragment);
+  }catch{}
+ }
+ refreshMenu();
+ document.addEventListener('toggle',event=>{
+  if(event.target.matches('.saha-more[open]'))refreshMenu();
+ },true);
+ window.addEventListener('storage',event=>{if(event.key==='saha-content-revision')refreshMenu();});
  const likes=new Set();
  try {
   for(const code of JSON.parse(localStorage.getItem('saha-team-likes')||'[]')) likes.add(code);

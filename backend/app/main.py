@@ -130,6 +130,9 @@ def create_app(settings=None):
     from .booking import mount_booking
     mount_booking(app, settings, session, require_admin)
 
+    from .salon import mount_salon
+    mount_salon(app, settings, session, require_admin)
+
     from .management import mount_management
     mount_management(app, session, require_admin)
 
