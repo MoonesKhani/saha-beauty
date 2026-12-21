@@ -323,3 +323,47 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .saha-premium #team .supporting-track .team-member-top{width:100%!important;height:auto!important;margin-bottom:0!important;border:0!important;box-shadow:none!important}.saha-premium #team .team-member-meta{flex:1;min-width:0}.saha-premium #team .team-member-meta p{line-height:1.65!important;margin:3px 0 0!important;font-size:11px!important}
 /* Keep the original compact team cards; reveal portfolio and assistants on expansion. */
 .saha-premium #team .team-assistants,.saha-premium #team .team-portfolio{display:none}#team-profile-dialog .team-assistants:empty{display:none}#team-profile-dialog .team-portfolio{display:inline-flex;margin:12px 0}#team-profile-dialog .team-member-top{align-items:center}#team-profile-dialog{width:min(90vw,520px);max-height:85vh;overflow:auto;box-sizing:border-box}#team-profile-dialog .team-avatar>div,#team-profile-dialog .team-avatar svg{width:100px;height:100px}
+
+.saha-premium #team .team-assistants:not(:empty) {
+  display:block;
+  margin:3px 0 0;
+  font-size:12px;
+}
+.saha-premium footer {padding-block:10px!important}
+.saha-premium footer>div:last-child {gap:6px 12px!important;font-size:12px}
+.saha-premium footer>div:last-child>div:nth-child(2) {gap:4px 14px!important;font-size:12px!important}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-saha-motion="running"] #saha-main-title>span {
+    display:inline-block;
+    animation:saha-ink 1.65s ease-out both;
+  }
+}
+@keyframes saha-ink {
+  from {opacity:.15;clip-path:inset(0 0 0 100%);translate:0 6px}
+  to {opacity:1;clip-path:inset(-50%);translate:0 0}
+}
+.why-unit {position:relative;min-width:0}
+#why .why-unit .why-card {width:100%;height:100%}
+.why-unit .why-plus,.team-actions button {
+  background:transparent;border:0;color:#8e2d5e;cursor:pointer;
+  font:24px/1 Arial;width:40px;height:40px;padding:0;
+}
+.why-unit .why-plus {position:absolute;top:3px;left:3px;z-index:2}
+.why-card[aria-pressed=true]+.why-plus {color:white}
+.team-assistants:not(:empty)::before {content:"دستیاران: "}
+.team-actions {display:flex;justify-content:space-between}
+.team-actions [data-like]::before {content:"♡"}
+.team-actions [aria-pressed=true]::before {content:"♥"}
+#package-cards>.card3 {position:relative;cursor:pointer}
+#packages #package-cards>.card3:not(.turned) {
+  min-height:180px!important;justify-content:center;align-items:center;text-align:center;
+}
+#packages #package-cards>.card3:not(.turned)>:not(svg,h3,.package-turn) {display:none!important}
+#package-cards>.card3:not(.turned) h3 {margin:0!important}
+#package-cards .package-turn {
+  position:absolute;inset:0;z-index:3;cursor:pointer;border:none;background:transparent;
+  width:100%;height:100%;color:inherit;font:inherit;
+}
+#package-cards .turned .package-turn {inset:4px 4px auto auto;width:42px;height:42px}
+#package-cards .turned .package-turn::after {content:"↻";font-size:21px}
+#packages #package-cards {align-items:start!important}

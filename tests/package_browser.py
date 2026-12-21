@@ -90,6 +90,7 @@ async def main():
      await page.goto(base+'/',wait_until='networkidle');assert await page.locator('a[href*="wa.me/989165109932"]').count()==0
      assert await page.locator('a[href="tel:09165109932"]').count()>0
      await admin.locator('[data-section=packages]').click();await admin.get_by_role('button',name='ویرایش عروس · عادی',exact=True).click();await admin.locator('#field-description').fill('توضیحات زنده عروس '+str(width));await admin.locator('#save-record').click();await admin.locator('#record-dialog').wait_for(state='hidden')
+     await page.locator('#package-cards .package-turn').first.click()
      await page.get_by_text('توضیحات زنده عروس '+str(width),exact=True).wait_for()
      await admin.locator('[data-section=team]').click();await admin.get_by_role('button',name='ویرایش سهام شحیتی',exact=True).click();await admin.locator('#field-bio').fill('معرفی زنده متخصص '+str(width));await admin.locator('#save-record').click();await admin.locator('#record-dialog').wait_for(state='hidden');await page.get_by_text('معرفی زنده متخصص '+str(width),exact=True).wait_for()
      await page.locator('[data-saha-open-menu]').click();await page.get_by_text('منوی تعریف‌شده مدیر',exact=False).first.wait_for()
