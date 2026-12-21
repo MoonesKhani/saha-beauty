@@ -8,9 +8,8 @@
     let visible = false;
     let paused = false;
     let selected = null;
-    let stackTimer;
+    let previous;
     let copyTimer;
-    let stackAnimations = [];
 
     function nextLine(card) {
       const lines = [...card.querySelectorAll('.why-line')];
@@ -34,74 +33,47 @@
       }
     }
 
-    function stopStack() {
-      window.clearTimeout(stackTimer);
-      for (const animation of stackAnimations) animation.cancel();
-      stackAnimations = [];
-    }
-
-    function exchangeCards() {
-      const order = [...grid.children];
-      const before = order.map(card => card.offsetLeft);
-      const center = before[1];
-      grid.append(order[0]);
-      stackAnimations = order.map((card, i) => {
-        const end = card.offsetLeft;
-        const stack = `${center - end}px`;
-        const depth = i === 1 ? 5 : 1;
-        const stackScale = i === 1 ? 1 : .97;
-        return card.animate([
-          { translate: `${before[i] - end}px 0`, scale: 1, zIndex: depth, easing: 'ease-in-out' },
-          { translate: `${stack} 0`, scale: stackScale, zIndex: depth, offset: .24 },
-          { translate: `${stack} 0`, scale: stackScale, zIndex: depth, offset: .65, easing: 'ease-in-out' },
-          { translate: '0 0', scale: 1, zIndex: depth },
-        ], { duration: 5600 });
-      });
-    }
-
     function canPlay() {
-      return visible && !paused && !reduced.matches && !document.hidden;
-    }
-
-    function scheduleStack() {
-      window.clearTimeout(stackTimer);
-      if (!canPlay() || selected || (hover.matches && grid.matches(':hover')) ||
-          grid.contains(document.activeElement)) return;
-      stackTimer = window.setTimeout(() => {
-        exchangeCards();
-        scheduleStack();
-      }, 9500);
+      return visible && !paused && !reduced.matches && !document.hidden &&
+        document.documentElement.dataset.sahaMotion !== 'paused';
     }
 
     function scheduleCopy() {
       window.clearTimeout(copyTimer);
       if (!canPlay()) return;
       copyTimer = window.setTimeout(() => {
-        cards.forEach(nextLine);
+        const choices = cards.filter(item => item !== previous && item !== selected);
+        const card = choices[Math.floor(Math.random() * choices.length)];
+        previous = card;
+        if (card !== selected && !card.matches(':focus-visible') &&
+            !(hover.matches && card.matches(':hover'))) {
+          nextLine(card);
+          card.animate([{translate:'0 0'}, {translate:'0 -5px'}, {translate:'0 0'}],
+            {duration:1250, easing:'ease-in-out'});
+        }
         scheduleCopy();
-      }, 4600);
+      }, 1900 + Math.random() * 3400);
     }
 
     function sync() {
-      if (!canPlay()) stopStack();
-      scheduleStack();
       scheduleCopy();
     }
 
     for (const card of cards) {
+      const plus = card.parentElement.querySelector('.why-plus');
+      const articles = section.querySelector('.why-articles');
+      plus.onclick = () => {
+        articles.querySelector('h3').textContent = plus.getAttribute('aria-label');
+        articles.showModal();
+      };
       card.addEventListener('click', () => {
+        scheduleCopy();
         if (selected && selected !== card) selected.setAttribute('aria-pressed', 'false');
         selected = selected === card ? null : card;
         card.setAttribute('aria-pressed', String(selected === card));
         nextLine(card);
-        stopStack();
-        scheduleStack();
       });
     }
-    grid.addEventListener('pointerenter', scheduleStack);
-    grid.addEventListener('pointerleave', scheduleStack);
-    grid.addEventListener('focusin', scheduleStack);
-    grid.addEventListener('focusout', () => window.setTimeout(scheduleStack, 0));
     toggle.addEventListener('click', () => {
       paused = !paused;
       toggle.textContent = paused ? 'ادامهٔ حرکت' : 'توقف حرکت';
@@ -121,12 +93,14 @@
       visible = entry.isIntersecting;
       sync();
     }, { threshold: .35 });
+    const motion = new MutationObserver(sync);
+    motion.observe(document.documentElement, { attributeFilter: ['data-saha-motion'] });
     intersection.observe(grid);
     syncMotionPreference();
     return () => {
       lifetime.abort();
       intersection.disconnect();
-      stopStack();
+      motion.disconnect();
       window.clearTimeout(copyTimer);
     };
   }

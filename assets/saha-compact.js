@@ -23,7 +23,6 @@ function click(event){
   if(!adminClicks||now-adminStarted>3000){adminClicks=0;adminStarted=now;}
   if(++adminClicks===5){adminClicks=0;window.location.assign('/admin');return;}
  }else adminClicks=0;
- const opener=event.target.closest('[data-review-open]');if(opener){document.getElementById('customer-review-dialog')?.showModal();}
  if(event.target.closest('[data-review-close]'))document.getElementById('customer-review-dialog')?.close();
  const link=event.target.closest('a[href^="#"]');
  if(link){const target=document.getElementById(link.getAttribute('href').slice(1)),fold=target?.closest('.compact-fold');if(fold)fold.open=true;}
@@ -37,6 +36,8 @@ async function submitReview(event){
  if(event.target.id!=='customer-review-form')return;event.preventDefault();if(reviewSaving)return;
  const form=event.target,status=document.getElementById('customer-review-status'),button=form.querySelector('[type="submit"]'),fields=new FormData(form),payload={customer_name:fields.get('customer_name').trim(),phone:fields.get('phone').trim(),message:fields.get('message').trim()};
  if(!payload.customer_name||!payload.phone||payload.message.length<2){status.textContent='نام، شماره همراه و نظرت را کامل کن.';return;}
+ const member=form.closest('dialog').dataset.member;
+ if(member)payload.message='['+member+'] '+payload.message;
  const fingerprint=JSON.stringify(payload);if(fingerprint!==reviewFingerprint){reviewId=crypto.randomUUID();reviewFingerprint=fingerprint;}reviewSaving=true;button.disabled=true;status.textContent='در حال ارسال…';
  try{const response=await fetch('/api/v1/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,request_id:reviewId})});const data=await response.json();if(!response.ok||data.status!=='received')throw new Error(typeof data.detail==='string'?data.detail:'نظر ارسال نشد؛ اتصال به سرور سالن را بررسی کن.');status.textContent='نظرت برای بررسی به سالن رسید ♡ هنوز عمومی نشده.';form.reset();reviewId=null;reviewFingerprint=null;}catch(e){status.textContent=e instanceof SyntaxError?'نظر ارسال نشد؛ سرور دریافت نظر هنوز متصل نیست.':e.message;}finally{reviewSaving=false;button.disabled=false;}
 }
@@ -44,4 +45,94 @@ document.addEventListener('submit',submitReview);
 const observer=new MutationObserver(schedule);observer.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('click',click);document.addEventListener('keydown',key);document.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);schedule();
 window.__sahaCompactCleanup=()=>{document.removeEventListener('submit',submitReview);observer.disconnect();cancelAnimationFrame(frame);document.removeEventListener('click',click);document.removeEventListener('keydown',key);document.removeEventListener('scroll',schedule,true);window.removeEventListener('resize',schedule);};
+})();
+
+(() => {
+ const likes=new Set();
+ try {
+  for(const code of JSON.parse(localStorage.getItem('saha-team-likes')||'[]')) likes.add(code);
+ } catch {}
+ let pending=new URLSearchParams(location.search).get('review');
+ function sync(){
+  document.querySelectorAll('[data-like]').forEach(button=>{
+   button.setAttribute('aria-pressed',String(likes.has(button.dataset.like)));
+  });
+  document.querySelectorAll('.package-turn:not([aria-label])').forEach(button=>{
+   button.setAttribute('aria-label','جزئیات '+button.parentElement.querySelector('h3').textContent);
+  });
+  if(pending){
+   const opener=[...document.querySelectorAll('[data-review-open]')].find(el=>(el.dataset.member||'salon')===pending);
+   if(opener){
+    pending=null;
+    history.replaceState(null,'','/');
+    opener.click();
+   }
+  }
+ }
+ function flip(card){
+  if(card.dataset.busy)return;
+  const button=card.querySelector('.package-turn');
+  function turn(){
+   const open=card.classList.toggle('turned');
+   button.setAttribute('aria-expanded',String(open));
+   button.setAttribute('aria-label',(open?'بازگشت به عنوان ':'جزئیات ')+card.querySelector('h3').textContent);
+  }
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return turn();
+  card.dataset.busy='1';
+  const face='perspective(950px) rotateY(0deg)';
+  card.animate([{transform:face},{transform:'perspective(950px) rotateY(90deg)'}],
+    {duration:280,easing:'ease-in'}).onfinish=()=>{
+   turn();
+   card.animate([{transform:'perspective(950px) rotateY(-90deg)'},{transform:face}],
+     {duration:340,easing:'ease-out'}).onfinish=()=>delete card.dataset.busy;
+  };
+ }
+ async function enter(opener,link){
+  let me;
+  const capability=await fetch('/api/v1/auth/capabilities',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+  if(capability?.enabled){
+   const response=await fetch('/api/v1/auth/me',{cache:'no-store'});
+   if(response.status===401){
+    const target=link ? link.pathname+link.search : '/?review='+(opener.dataset.member||'salon');
+    location.assign('/login.html?return_to='+encodeURIComponent(target));
+    return;
+   }
+   if(!response.ok)throw Error();
+   me=await response.json();
+  }
+  if(link)return location.assign(link.href);
+  const dialog=document.getElementById('customer-review-dialog');
+  const member=opener.closest('.team-member-card')?.querySelector('.team-member-name').textContent||'';
+  const form=dialog.querySelector('form');
+  if(dialog.dataset.member!==member)form.reset();
+  dialog.dataset.member=member;
+  dialog.querySelector('h3').textContent=member?'نظر دربارهٔ '+member:'نظرت رو برامون بنویس ♡';
+  form.elements.message.maxLength=member?1997-member.length:2000;
+  form.elements.phone.readOnly=!!me;
+  if(me)form.elements.phone.value=me.phone;
+  document.getElementById('customer-review-status').textContent='';
+  dialog.closest('details').open=true;
+  dialog.showModal();
+ }
+ document.addEventListener('click',event=>{
+  const like=event.target.closest('[data-like]');
+  if(like){
+   event.stopPropagation();
+   const code=like.dataset.like;
+   if(likes.has(code))likes.delete(code);else likes.add(code);
+   try{localStorage.setItem('saha-team-likes',JSON.stringify([...likes]));}catch{}
+   sync();
+   return;
+  }
+  const card=event.target.closest('#package-cards>.card3');
+  if(card&&!event.target.closest('a,details'))return flip(card);
+  const opener=event.target.closest('[data-review-open]');
+  const link=event.target.closest('a[href]');
+  if(!opener&&(!link||link.origin!==location.origin||!['/booking.html','/bridal.html','/birthday.html'].includes(link.pathname)))return;
+  event.preventDefault();
+  event.stopPropagation();
+  enter(opener,link).catch(()=>alert('اتصال برقرار نشد؛ دوباره تلاش کنید.'));
+ },true);
+ new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
+ sync();
 })();
