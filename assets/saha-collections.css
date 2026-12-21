@@ -2,3 +2,24 @@
 .ai-coming{display:grid;grid-template-columns:140px minmax(0,1fr);gap:24px;align-items:center}.ai-doll svg{width:140px;height:auto;max-height:180px}.coming-label{display:inline-block;padding:5px 12px;border:1px solid #b685a066;border-radius:99px;font-size:12px;color:#8e2d5e}.ai-coming h2{margin:16px 0 10px}.ai-coming input[type=file]{margin:8px 0 14px}.ai-coming button:disabled,.ai-coming input:disabled{opacity:.55}.secondary-note{font-size:12px;color:#876b7b;margin-top:16px}.invite-card{max-width:680px;margin-inline:auto}.invite-card textarea{min-height:150px;line-height:2;font-size:14px;margin-top:8px;background:#fff9fc;resize:vertical}.secondary-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.secondary-actions button{min-height:44px;flex:1 1 160px}#invite-status{min-height:27px;margin-top:16px;font-size:13px;color:#8e2d5e}@media(max-width:550px){.ai-coming{grid-template-columns:minmax(0,1fr);gap:14px}.ai-doll{display:flex;justify-content:center}.ai-doll svg{width:100px;max-height:120px}.ai-coming .primary,.ai-coming .quiet-button{font-size:12px}}
 .future-photo-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:8px 0 14px;padding:10px;border:1px dashed #b685a077;border-radius:14px;color:#876b7b;background:#fff5;font-size:12px}.future-photo-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .compact-page-title{font-size:clamp(22px,3vw,28px);line-height:1.6}.future-section{max-width:650px;margin:auto;display:flex;flex-direction:column;align-items:flex-start;gap:16px}.future-section>svg{width:26px;height:26px;fill:none;stroke:#9d617e;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.future-section>p{margin:0}.standalone-trend-categories{display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin;padding:5px 2px 12px;margin-top:22px;direction:rtl}.standalone-trend-category{flex:0 0 72px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:82px;padding:4px;border:0;background:transparent;color:#72515f;font-size:11px;cursor:pointer}.standalone-trend-circle{width:48px;height:48px;border:1px solid #b685a077;border-radius:50%;background:linear-gradient(135deg,#fff9,#e5b7cb66);display:grid;place-items:center}.standalone-trend-circle svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}.standalone-trend-category[aria-pressed=true] .standalone-trend-circle{background:#8d526e;color:#fff5ed}#standalone-trends{display:flex;gap:14px;overflow-x:auto;padding:8px 2px 14px;scroll-snap-type:x mandatory;direction:rtl}.standalone-trend-card{flex:0 0 240px;display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid #e98cb466;border-radius:22px 12px;background:linear-gradient(145deg,#fff9,#e5b7cb55);scroll-snap-align:start}.standalone-trend-card:nth-child(even){background:linear-gradient(145deg,#f7d6e5,#fff5)}.standalone-trend-card h2{font-size:19px;margin:0}.standalone-trend-card p{font-size:13px;margin:0}.standalone-trend-card button{margin-top:auto}.standalone-trend-card button[aria-pressed=true]{background:#f7d6e5;color:#8e2d5e}.standalone-trend-card>a{font-size:12px;min-height:44px;display:flex;align-items:center;color:#8e2d5e}#trends-status{font-size:13px;color:#876b7b;margin:12px 0}@media(max-width:650px){.standalone-trend-card{flex-basis:220px;padding:18px}.future-section{padding:22px}}
+
+.beauty-game [hidden]{display:none!important}
+.beauty-game h1{font-size:clamp(24px,5vw,34px);color:#8e2d5e;margin:0}
+.beauty-game p{line-height:1.9}
+.garden-stats{display:flex;justify-content:space-between;font-weight:700;color:#8e2d5e}
+#garden-meter{width:100%;height:10px;accent-color:#b83f79}
+#garden{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:12px auto}
+#garden button{display:grid;place-items:center;padding:4px;min-width:0;aspect-ratio:1;border:none;border-radius:28%;background:radial-gradient(circle,#fffb,#efd0de88);cursor:pointer;box-shadow:inset 1px 2px 3px #fff}
+#garden button:disabled{cursor:default}
+#garden button:disabled:after{content:'✦';color:#c7709655;font-size:22px}
+#garden svg{width:95%;filter:drop-shadow(0 5px 5px #a92b6233)}
+.beauty-game .beauty-petals{gap:6px}
+.beauty-game .beauty-petals button{background:transparent;border:none;padding:0;min-width:0}
+.beauty-game .beauty-petals svg{width:clamp(54px,18vw,98px);height:auto;filter:drop-shadow(0 8px 7px #9a275e33)}
+.beauty-petals button:is(:hover,:focus-visible){transform:translateY(-6px) rotate(6deg)}
+#gallery-grid:empty{display:none}
+.collections-page:not([data-collection=gallery]) #gallery-grid img{object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+ #garden svg{animation:bloom-in .35s ease-out}
+ @keyframes bloom-in{from{transform:rotate(-25deg) scale(.55);opacity:.25}}
+}

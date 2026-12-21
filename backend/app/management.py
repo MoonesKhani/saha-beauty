@@ -94,7 +94,7 @@ class PackageInput(Input):
 class GalleryInput(Input):
     title:str=Field(min_length=1,max_length=120)
     src:str=Field(min_length=1,max_length=500)
-    category:Literal['hair','nails','makeup','skin','bride','other']
+    category:Literal['hair','nails','makeup','skin','bride','other','certificate','course','trend','daily']
     staff_code:str|None=Field(default=None,max_length=36)
     is_active:bool=True
     @field_validator('src')

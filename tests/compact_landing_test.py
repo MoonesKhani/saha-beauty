@@ -29,7 +29,11 @@ async def main():
    music=page.locator('[data-saha-music]');assert await music.get_attribute('aria-pressed')=='false';await music.click();await page.wait_for_function("document.querySelector('[data-saha-music]').getAttribute('aria-pressed')==='true'");assert len((await music.inner_text()).strip())<4;await music.click();assert await music.get_attribute('aria-pressed')=='false'
    await page.locator('#services').screenshot(path=f'/tmp/saha-compact-services-{width}.png')
    await page.locator('#packages').screenshot(path=f'/tmp/saha-compact-packages-{width}.png')
-   await menu.locator('summary').click();await menu.get_by_role('link',name='تخفیف و شانس زیبایی ✨',exact=True).click();await page.wait_for_url('**/discounts.html');await page.locator('[data-beauty-petal="1"]').click();assert 'کد یا تخفیف واقعی ایجاد نشد' in await page.locator('.beauty-game-result').inner_text();await page.locator('[data-beauty-reset]').click();assert await page.locator('.beauty-game-result').inner_text()==''
+   await menu.locator('summary').click();await menu.get_by_role('link',name='تخفیف و شانس زیبایی ✨',exact=True).click();await page.wait_for_url('**/discounts.html');await page.clock.install();await page.locator('#play').click()
+   for _ in range(6):await page.locator('#garden button:enabled').click()
+   await page.clock.fast_forward(40500)
+   await page.locator('[data-beauty-petal="1"]').click()
+   assert 'گلبرگ' in await page.locator('.beauty-game-result').inner_text()
    await page.goto(BASE+'/');await menu.locator('summary').click();await menu.get_by_role('link',name='گالری نمونه‌کارها',exact=True).click();await page.wait_for_url('**/gallery.html');await page.locator('#gallery-empty').wait_for(state='visible');await page.get_by_role('button',name='ناخن',exact=True).click();assert await page.get_by_role('button',name='ناخن',exact=True).get_attribute('aria-pressed')=='true'
    assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth');assert not errors,errors
    print(f'{width}: منو، خدمات بازشونده، ورق‌زدن افقی، موسیقی، تخفیف و گالری موفق؛ ارتفاع صفحه {results[str(width)]}',flush=True);await page.close()

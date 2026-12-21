@@ -35,6 +35,7 @@ async def main():
      else:raise AssertionError(action)
      return await route.fulfill(status=code,body='' if code==204 else json.dumps(data),content_type='application/json')
     if path=='/api/v1/booking/catalog':return await route.fulfill(json={'enabled':True,'requires_login':state['requires_login'],'batch_enabled':True,'services':[{'code':'hair-braid','name':'خدمت آزمایشی','category':'مو','price_toman':0}],'team':[]})
+    if path=='/api/v1/salon/inbox':return await route.fulfill(json={'items':[]})
     if path=='/api/v1/packages':return await route.fulfill(json={'items':[]})
     if path in ['/login.html','/booking.html','/bridal.html','/birthday.html']:return await route.fulfill(path=ROOT/path.lstrip('/'),content_type='text/html')
     if path.startswith('/assets/'):

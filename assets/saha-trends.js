@@ -8,7 +8,7 @@ function notice(text){status.textContent=text;status.hidden=!text;}
 function paint(){
  categories.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===selected)));
  root.replaceChildren();if(!selected){notice('');return;}
- const items=data.items.filter(item=>item.category===selected);notice(items.length?'':'برای این خدمت هنوز پیشنهاد تأییدشده‌ای ثبت نشده.');
+ const items=data.items.filter(item=>item.category===selected);notice(items.length?'':'هنوز پیشنهادی برای این خدمت نداریم.');
  for(const item of items){
   const card=node('article',undefined,'standalone-trend-card');card.append(node('span',data.categories.find(c=>c.id===item.category).label,'eyebrow'),node('h2',item.title),node('p',item.description));
   const like=node('button',likes[item.id]?'♥ پسندیدی':'♡ دوستش دارم','quiet-button');like.type='button';like.setAttribute('aria-pressed',String(!!likes[item.id]));

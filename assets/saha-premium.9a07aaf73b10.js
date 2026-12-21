@@ -39,10 +39,13 @@
   function clearCanvas() { if (state.context) state.context.clearRect(0, 0, state.width, state.height); }
   function petal(ctx, size, color) {
     const gradient = ctx.createLinearGradient(-size, -size, size, size);
-    gradient.addColorStop(0, '#ffe5ed'); gradient.addColorStop(.45, color); gradient.addColorStop(1, '#b9698b');
+    gradient.addColorStop(0, '#fff'); gradient.addColorStop(.26, '#ffe5ed');
+    gradient.addColorStop(.58, color); gradient.addColorStop(1, '#a23266');
     ctx.fillStyle = gradient; ctx.beginPath();
     ctx.moveTo(0, -size); ctx.bezierCurveTo(size * 1.1, -size * .75, size * 1.3, size * .25, 0, size);
     ctx.bezierCurveTo(-size * .7, size * .5, -size * .65, -size * .55, 0, -size); ctx.fill();
+    ctx.strokeStyle='#fff9';ctx.lineWidth=.55;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,size);ctx.quadraticCurveTo(size*.55,0,0,-size*.8);ctx.stroke();
   }
   function animate() {
     if (state.animationFrame || state.destroyed || stopped() || !state.context || !state.heroVisible || document.hidden) return;

@@ -367,3 +367,51 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #package-cards .turned .package-turn {inset:4px 4px auto auto;width:42px;height:42px}
 #package-cards .turned .package-turn::after {content:"↻";font-size:21px}
 #packages #package-cards {align-items:start!important}
+
+/* Compact service rail and category navigation */
+#services .service-groups {display:none}
+#services .service-groups:has(+.services-expanded) {
+  display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;
+}
+.service-groups button {
+  padding:8px 14px;border:1px solid #b83f7938;background:#fff9;color:#6b1f48;
+  flex:none;border-radius:24px;font:inherit;font-size:13px;cursor:pointer;
+}
+.service-groups button[aria-pressed=true]{background:#8e2d5e;color:#fff}
+.saha-premium #services>div:has(#service-cards){gap:14px!important}
+.saha-premium #services>div:has(#service-cards)>div:first-child{padding-top:0!important;gap:4px!important}
+.saha-premium #services #service-cards {max-width:100%;min-height:0!important;gap:10px!important;padding-block:5px!important}
+#services #service-cards .svc {
+  box-sizing:border-box;display:flex!important;flex-direction:column;justify-content:center;
+  height:152px!important;min-height:0!important;border-radius:20px 10px!important;
+}
+#services #service-cards .svc[hidden],#services #service-cards .num {display:none!important}
+#services #service-cards .svc>svg{width:88px;height:88px}
+#services #service-cards .service-price:not(:empty){display:block!important;margin:0;line-height:1.4!important;font-size:11px!important}
+#services #service-cards.services-primary{max-width:780px}
+#services #service-cards.services-primary .svc{align-items:center;text-align:center;height:144px!important;padding:10px 4px!important}
+#services #service-cards.services-expanded .svc{flex:0 0 clamp(165px,19vw,215px)!important;height:182px!important}
+#services #service-cards .svc h3{font-size:15px!important;line-height:1.35!important}
+#services #service-cards .svc .pill{margin-top:auto;min-height:24px;white-space:nowrap}
+#services #service-cards .future-reminder{display:none}
+#services:has(.services-primary) [data-track=service-cards]{display:none}
+#packages #package-cards>.card3,#packages #package-cards>.card3:not(.turned){
+  box-sizing:border-box;height:264px!important;min-height:264px!important;max-height:264px!important;
+  flex:0 0 min(292px,82vw)!important;padding:18px!important;overflow:hidden;
+}
+#packages #package-cards>.turned>div:first-of-type:not(.package-footer),
+#packages #package-cards>.turned>.package-badge{margin-right:32px}
+#packages #package-cards>.turned>h3{display:none}
+#packages #package-cards>.turned>p{margin:12px 0 0!important;overflow:auto;min-height:0;overflow-wrap:anywhere}
+#packages #package-cards>.turned>div:last-child{padding-top:8px!important;flex-shrink:0}
+#packages #package-cards>.turned>div:last-child p{margin:0}
+#packages #package-cards>.turned>div:last-child a{min-height:40px!important;padding:6px 14px!important;font-size:12px!important}
+#services>div[dir=ltr][aria-hidden]{display:none}
+#services #service-cards.services-primary .pill{align-self:center}
+#services #service-cards.services-primary .svc>div{justify-content:center!important}
+#services #service-cards.services-primary .svc>svg{opacity:.09!important}
+#services .service-groups button{padding-inline:clamp(7px,2.4vw,14px);font-size:12px}
+@media(max-width:360px){
+ #services #service-cards.services-primary .svc h3{font-size:13px!important}
+ #services #service-cards.services-primary .svc .service-price{font-size:10px!important}
+}
