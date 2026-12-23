@@ -26,7 +26,7 @@ with sync_playwright() as p:
   q=page.locator
   q('.why-plus').first.wait_for()
   assert q('.why-plus').count()==3 and q('.package-turn').count()==4
-  assert 'نرجس، ساجده' in q('.team-assistants').first.inner_text()
+  assert 'معصومه صیدی' in q('#team').inner_text() and 'نرجس' not in q('#team').inner_text()
   q('.why-plus').first.click();q('.why-articles[open]').wait_for();page.keyboard.press('Escape')
   q('.package-turn').first.click();q('.turned .ph').wait_for();page.wait_for_timeout(800)
   q('.turned .package-turn').click()

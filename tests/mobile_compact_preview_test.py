@@ -62,8 +62,7 @@ async def main():
   context=await browser.new_context(viewport={'width':390,'height':900},is_mobile=True,has_touch=True,user_agent=UA);page=await context.new_page();requests=[];errors=[];page.on('request',lambda r:requests.append(r.url) if r.url.startswith('http') else None);page.on('pageerror',lambda e:errors.append(str(e)))
   await page.route(BASE+'/standalone-preview.html',lambda route:route.fulfill(body=Path('/tmp/saha-mobile-v4-preview.html').read_text(),content_type='text/html'))
   await page.goto(BASE+'/standalone-preview.html',wait_until='networkidle');await page.locator('#services .svc').first.wait_for();assert await page.locator('#services .svc').count()==3;assert len(requests)==1,requests
-  await page.locator('.saha-more summary').click();await page.get_by_role('link',name='تخفیف و شانس زیبایی ✨',exact=True).click();await page.wait_for_url('blob:**');await page.locator('[data-beauty-petal="1"]').click();assert 'نمایشی' in await page.locator('.beauty-game-result').inner_text()
-  await page.get_by_role('link',name='بازگشت به صفحه اصلی ←',exact=True).click();await page.locator('#services .svc').first.wait_for();await page.locator('.saha-more summary').click();await page.get_by_role('link',name='گالری نمونه‌کارها',exact=True).click();await page.wait_for_url('blob:**');await page.locator('#gallery-empty').wait_for(state='visible');assert not errors,errors
+  await page.locator('.saha-more summary').click();await page.get_by_role('link',name='گالری نمونه‌کارها',exact=True).click();await page.wait_for_url('blob:**');await page.locator('#gallery-empty').wait_for(state='visible');assert not errors,errors
   print('فایل مستقل: بدون درخواست فایل جانبی؛ تخفیف، گالری و بازگشت به پیش‌نمایش موفق',flush=True)
   await browser.close()
  Path('/tmp/saha-mobile-v4-results.json').write_text(json.dumps(results))

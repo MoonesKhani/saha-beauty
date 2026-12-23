@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import select, func, or_, update
-from .models import Service, TeamMember, Appointment, Consultation, Offer, Package, GalleryImage, StaffExpertise
+from .models import Service, TeamMember, Appointment, Consultation, Offer, Package, GalleryImage, BookingNotice, StaffExpertise
 
 class Input(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
@@ -195,7 +195,11 @@ def mount_management(app,session,require_admin):
         if model is Appointment:write_lock(db);check_appointment(db,data)
         if hasattr(model,'sort_order'):data['sort_order']=(db.scalar(select(func.max(model.sort_order))) or 0)+1
         identity='code' if hasattr(model,'code') else 'id';data[identity]=uuid4().hex
-        row=model(**data);db.add(row);db.commit();db.refresh(row);return out(row)
+        row=model(**data);db.add(row)
+        if model is Appointment and row.status=='confirmed':
+            db.flush()
+            db.add(BookingNotice(appointment_id=row.id))
+        db.commit();db.refresh(row);return out(row)
 
     @router.put('/{entity}/{identity}')
     def edit(entity:str,identity:str,payload:dict,db=Depends(session)):
@@ -208,10 +212,13 @@ def mount_management(app,session,require_admin):
         if model is Appointment:write_lock(db)
         row=db.get(model,identity)
         if row is None:raise HTTPException(404,'رکورد پیدا نشد.')
+        newly_confirmed = model is Appointment and data['status']=='confirmed' and row.status!='confirmed'
         if model is Appointment:check_appointment(db,data,identity,row.staff_code)
         key=model.code if hasattr(model,'code') else model.id
         result=db.execute(update(model).where(key==identity,model.revision==revision).values(**data,revision=revision+1))
         if result.rowcount!=1:db.rollback();raise HTTPException(409,'رکورد تغییر کرده؛ تازه‌سازی کنید.')
+        if newly_confirmed:
+            db.merge(BookingNotice(appointment_id=identity,seen=False))
         db.commit();db.expire_all();return out(db.get(model,identity))
 
     @router.delete('/{entity}/{identity}')

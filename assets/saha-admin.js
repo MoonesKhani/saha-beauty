@@ -2,7 +2,7 @@
 'use strict';
 const $=s=>document.querySelector(s),demo=document.body.dataset.mode==='demo',clone=x=>JSON.parse(JSON.stringify(x));
 const raw=JSON.parse($('#saha-demo-data').textContent),labels={dashboard:'داشبورد',services:'مدیریت خدمات',prices:'قیمت خدمات',team:'کارکنان',appointments:'نوبت‌ها',consultations:'درخواست‌های مشاوره',buffet:'منوی بوفه',playlist:'پلی‌لیست',products:'محصولات مراقبتی'};
-if(!demo){labels.packages='پکیج‌ها';labels.gallery='نمونه‌کار و محتوای سایت';labels.menu='منوی سایت';labels.prizes='تخفیف گلبرگ';labels.consultations='نظرات و مشاوره';}
+if(!demo){labels.packages='خدمات و قیمت پکیج‌ها';labels.gallery='نمونه‌کار و محتوای سایت';labels.menu='منوی سایت';labels.prizes='کدهای صادرشده';labels.consultations='نظرات و مشاوره';}
 if(demo && window.SahaGroups) labels.groups='مراجعه‌های گروهی';
 if(demo && window.SahaBookings) labels.localBookings='رزروهای محلی آزمایشی';
 const paths={dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',services:'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M8 15v6',prices:'M12 3v18M17 7H9a3 3 0 000 6h6a3 3 0 010 6H6',team:'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 3a4 4 0 110 8 4 4 0 010-8M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75',appointments:'M4 5h16v16H4zM8 2v6M16 2v6M4 10h16M8 14h3M8 17h6',consultations:'M3 4h18v13H9l-6 4zM7 9h10M7 12h7',buffet:'M4 7h12v7a5 5 0 01-5 5H9a5 5 0 01-5-5V7M16 9h2a3 3 0 010 6h-2M8 2v2M12 2v2',playlist:'M9 18V5l11-2v13M9 18a3 3 0 11-3-3 3 3 0 013 3M20 16a3 3 0 11-3-3 3 3 0 013 3',products:'M5 8h14l2 13H3zM8 8V6a4 4 0 018 0v2'};
@@ -20,8 +20,39 @@ const dayKey=v=>localTime(v).slice(0,10),timeLabel=v=>new Intl.DateTimeFormat('f
 function resetMemory(){memory=clone(raw);memory.appointments.forEach((row)=>{const date=dayKey(Date.now()+row.day_offset*86400000);row.starts_at=tehranISO(`${date}T${String(row.starts_hour).padStart(2,'0')}:00`);row.ends_at=new Date(Date.parse(row.starts_at)+3600000).toISOString();delete row.day_offset;delete row.starts_hour;});}
 const entity=()=>section==='prices'?'services':['buffet','playlist','products'].includes(section)?'offers':section;
 const id=row=>row.code||row.id;
-async function bookingNotifications(){if(demo||!token)return;try{const data=await request('/booking-notifications');const label=document.querySelector('[data-section=appointments] span');if(label)label.textContent='نوبت‌ها'+(data.ids.length?' · '+num(data.ids.length)+' جدید':'');}catch(_){}}
-setInterval(bookingNotifications,30000);
+const noticeBanner=$('#booking-alert'), allowNotices=$('#allow-notices');
+let displayedIds=new Set(),noticeRequest=0;
+if(allowNotices && 'Notification' in window){
+ allowNotices.hidden=Notification.permission!=='default';
+ allowNotices.onclick=async()=>{
+  const permission=await Notification.requestPermission();
+  allowNotices.hidden=permission!=='default';
+  feedback(permission==='granted'?'تا وقتی پنل باز است اعلان دریافت می‌کنی.':'اعلان‌ها داخل پنل نمایش داده می‌شوند.');
+ };
+}
+if(noticeBanner)noticeBanner.onclick=()=>setSection('appointments');
+async function bookingNotifications(){
+ if(demo||!token)return;
+ const current=++noticeRequest;
+ try{
+  const {ids}=await request('/booking-notifications');
+  if(current!==noticeRequest||!token)return;
+  const fresh=ids.filter(id=>!displayedIds.has(id));
+  displayedIds=new Set(ids);
+  const label=document.querySelector('[data-section=appointments] span');
+  if(label)label.textContent='نوبت‌ها'+(ids.length?' · '+num(ids.length)+' جدید':'');
+  if(noticeBanner){
+   noticeBanner.hidden=!ids.length;
+   noticeBanner.textContent=num(ids.length)+' نوبت قطعی جدید · مشاهده نوبت‌ها';
+  }
+  if(fresh.length&&'Notification' in window&&Notification.permission==='granted'){
+   const note=new Notification('سها · نوبت جدید',{body:num(fresh.length)+' نوبت قطعی ثبت شد.',tag:'saha-appointments'});
+   note.onclick=()=>{window.focus();if(token)setSection('appointments');note.close();};
+  }
+ }catch(error){if(error.status===401&&current===noticeRequest)logout();}
+}
+setInterval(bookingNotifications,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bookingNotifications();});
 function notifySite(){try{localStorage.setItem('saha-content-revision',String(Date.now()));}catch(_){}window.dispatchEvent(new Event('saha-content-changed'));}
 function feedback(message,error=false){$('#page-feedback').textContent=message;$('#page-feedback').classList.toggle('error',error);}
 async function request(path,options={}){let response;try{response=await fetch('/api/v1/admin'+path,{...options,headers:{'Authorization':'Bearer '+token,...(options.body?{'Content-Type':'application/json'}:{}),...options.headers},cache:'no-store'});}catch(_){throw new Error('ارتباط با سرور برقرار نشد؛ دوباره تلاش کن.');}let body={};try{body=await response.json();}catch(_){}if(!response.ok){let message=body.detail;if(Array.isArray(message))message=message.map(x=>(x.message||x.msg||'ورودی نامعتبر').replace('Value error, ','')).join(' · ');const error=new Error(typeof message==='string'?message:'انجام درخواست ممکن نشد.');error.status=response.status;throw error;}return body;}
@@ -110,23 +141,6 @@ async function showPrizes(current){
  try{
   const data=await request('/salon/prizes');
   if(current!==sequence)return;
-  const form=node('form',undefined,'salon-settings');
-  const fields=node('div');
-  fields.append(node('h3','درصد تخفیف سه گلبرگ'),node('p','برای توقف جایزه‌ها هر سه عدد را صفر کن. هر شماره یک کد می‌گیرد.'));
-  const inputs=data.rates.map((value,i)=>{
-   const label=node('label','گلبرگ '+num(i+1)+' ٪ '),input=node('input');
-   input.type='number';input.min=0;input.max=100;input.required=true;input.value=value;
-   label.append(input);fields.append(label);return input;
-  });
-  const save=node('button','ذخیره درصدها','primary');
-  fields.append(save);form.append(fields);host.append(form);
-  form.onsubmit=async event=>{
-   event.preventDefault();save.disabled=true;
-   try{
-    await request('/salon/prizes',{method:'PUT',body:JSON.stringify({rates:inputs.map(el=>el.valueAsNumber)})});
-    feedback('درصدها برای بازی‌های جدید ذخیره شدند.');
-   }catch(e){feedback(e.message,true);}finally{save.disabled=false;}
-  };
   const search=node('input'),list=node('div');
   search.placeholder='جست‌وجوی کد یا شماره همراه';search.type='search';
   host.append(node('h3','کدهای تخفیف'),search,list);
@@ -154,7 +168,7 @@ function field(name,label,type='text',value='',options={}){const wrap=node('labe
 function openEditor(row=null){uploadSequence++;galleryUploading=false;$('#save-record').disabled=false;editing=row?clone(row):null;$('#record-fields').replaceChildren();$('#form-error').textContent='';$('#record-dialog-title').textContent=(row?'ویرایش ':'افزودن ')+(section==='prices'?'قیمت خدمت':labels[section]);const type=entity(),x=row||{};
 if(type==='packages'){
 field('name','نام پکیج','text',x.name,{required:true});field('category','دسته','select',x.category||'bride',{choices:[['bride','عروس'],['engagement','عروس عقدی'],['companion','همراه عروس'],['birthday','تولد']]});field('tier','سطح','text',x.tier,{required:true});field('price_toman','قیمت پایه به تومان · خالی یعنی جمع تعرفه خدمات','number',x.price_toman,{min:0,max:2000000000});field('description','توضیحات','textarea',x.description,{required:true,wide:true});
-const group=node('fieldset');group.className='wide';group.append(node('legend','خدمات شامل پکیج'));lookup.services.filter(s=>!['01','06'].includes(s.code)).forEach(service=>{const label=node('label',service.name),input=node('input');input.type='checkbox';input.dataset.packageService=service.code;input.checked=(x.service_codes||[]).includes(service.code);label.append(input);group.append(label);});$('#record-fields').append(group);field('is_active','نمایش پکیج','checkbox',x.is_active!==false);
+const group=node('fieldset');group.className='wide package-options';group.append(node('legend','خدمات شامل پکیج'));lookup.services.filter(s=>(s.is_active&&!['01','06','07'].includes(s.code))||(x.service_codes||[]).includes(s.code)).forEach(service=>{const label=node('label',service.name),input=node('input');input.type='checkbox';input.dataset.packageService=service.code;input.checked=(x.service_codes||[]).includes(service.code);label.append(input);group.append(label);});$('#record-fields').append(group);field('is_active','نمایش پکیج','checkbox',x.is_active!==false);
 }else if(type==='gallery'){
 field('title','عنوان تصویر','text',x.title,{required:true});field('src','نشانی تصویر یا فایل بارگذاری‌شده','text',x.src,{required:true,length:500,wide:true});
 const uploadLabel=node('label','بارگذاری تصویر از گوشی یا کامپیوتر','wide'),file=node('input'),uploadStatus=node('p');file.type='file';file.id='gallery-file';file.accept='image/jpeg,image/png,image/webp';uploadStatus.id='gallery-upload-status';uploadStatus.setAttribute('role','status');uploadStatus.textContent='JPG، PNG یا WebP تا ۱۰ مگابایت؛ پس از ذخیره در گالری نمایش داده می‌شود.';uploadLabel.append(file,uploadStatus);$('#record-fields').append(uploadLabel);
@@ -168,7 +182,7 @@ $('#record-form').addEventListener('change',event=>event.target.setCustomValidit
 $('#record-form').addEventListener('submit',async event=>{event.preventDefault();if(saving||galleryUploading)return;saving=true;$('#save-record').disabled=true;$('#form-error').textContent='';try{await mutate(entity(),editing,payload());if(!demo)notifySite();$('#record-dialog').close();feedback(demo?'تغییر نمایشی انجام شد؛ فقط تا بازبودن همین صفحه می‌ماند.':'تغییرات ذخیره شد.');await load();}catch(e){$('#form-error').textContent=e.message;}finally{saving=false;$('#save-record').disabled=false;}});
 $('#confirm-archive').addEventListener('click',async()=>{if(saving)return;saving=true;$('#confirm-archive').disabled=true;try{await mutate(entity(),archiving,null,true);if(!demo)notifySite();$('#archive-dialog').close();feedback(demo?'تغییر در نسخه نمونه انجام شد.':'وضعیت به‌روز شد.');await load();}catch(e){feedback(e.message,true);$('#archive-dialog').close();}finally{saving=false;$('#confirm-archive').disabled=false;}});
 $('#record-dialog').addEventListener('close',()=>{uploadSequence++;galleryUploading=false;});
-function logout(){sequence++;token='';editing=null;archiving=null;$('#record-form').reset();$('#record-fields').replaceChildren();rows=[];lookup={services:[],team:[]};$('#records-body').replaceChildren();$('#dashboard-view').replaceChildren();$('#admin-app').hidden=true;$('#admin-login').hidden=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
+function logout(){noticeRequest++;displayedIds.clear();if(noticeBanner)noticeBanner.hidden=true;sequence++;token='';editing=null;archiving=null;$('#record-form').reset();$('#record-fields').replaceChildren();rows=[];lookup={services:[],team:[]};$('#records-body').replaceChildren();$('#dashboard-view').replaceChildren();$('#admin-app').hidden=true;$('#admin-login').hidden=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 async function enter(){const stats=await overview();$('#admin-login').hidden=true;$('#admin-app').hidden=false;$('#demo-banner').hidden=!demo;$('#logout').hidden=demo;$('#connection-label').textContent=demo?'آزمایشی · بدون اتصال':'مدیریت سها';setSection('dashboard');bookingNotifications();}
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();token=$('#admin-token').value;$('#admin-token').value='';$('#login-error').textContent='';try{await enter();}catch(error){token='';$('#login-error').textContent=error.message;}});
 for(const [name,label] of Object.entries(labels)){const button=node('button',undefined,'nav-item');button.type='button';button.dataset.section=name;button.append(icon(name),node('span',label));button.addEventListener('click',()=>setSection(name));$('#admin-nav').append(button);}

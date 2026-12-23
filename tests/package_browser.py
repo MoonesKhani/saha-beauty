@@ -70,7 +70,7 @@ async def main():
      await page.goto(base+'/',wait_until='networkidle');await page.locator('.team-member-name').first.wait_for()
      assert 'معرفی تأییدشده پنل' in await page.locator('.team-member-card').first.inner_text()
      await page.locator('.team-member-name').first.click();assert page.url==base+'/'
-     dialog=page.locator('#team-profile-dialog');assert await dialog.is_visible();assert 'نرجس، ساجده' in await dialog.inner_text()
+     dialog=page.locator('#team-profile-dialog');assert await dialog.is_visible();assert 'نرجس' not in await dialog.inner_text() and 'ساجده' not in await dialog.inner_text()
      await dialog.get_by_role('link',name='مشاهده نمونه‌کارها').click();await page.wait_for_url('**/gallery.html?staff=01')
      await page.locator('[data-gallery-category=bride]').click();assert await page.locator('[data-gallery-category=bride]').get_attribute('aria-pressed')=='true'
      # Image creation and archival in panel affect the live gallery.
@@ -85,9 +85,10 @@ async def main():
      await schedule.locator('#schedule-staff').select_option('03');await schedule.locator('[data-service="04"]').wait_for();await schedule.locator('[data-service="04"]').fill('30');await schedule.locator('#schedule-form button[type=submit]').click();await schedule.wait_for_function("document.querySelector('#schedule-status').textContent.includes('روی سرور ذخیره')")
      assert api('/api/v1/admin/scheduling/03')['services'][0]['duration_minutes']==30
      await schedule.close()
-     # Main buffet modal reads owner records, and 9932 has telephone links only.
+     # Main buffet modal reads owner records, and 9932 is the only WhatsApp contact.
      await admin.locator('[data-section=buffet]').click();await admin.locator('#add-record').click();await admin.locator('#field-title').fill('دمنوش آزمون '+str(width));await admin.locator('#field-description').fill('منوی تعریف‌شده مدیر');await admin.locator('#save-record').click();await admin.locator('#record-dialog').wait_for(state='hidden')
-     await page.goto(base+'/',wait_until='networkidle');assert await page.locator('a[href*="wa.me/989165109932"]').count()==0
+     await page.goto(base+'/',wait_until='networkidle');assert await page.locator('a[href*="wa.me/989165109932"]').count()>0
+     assert await page.locator('a[href*="wa.me/989168285964"]').count()==0
      assert await page.locator('a[href="tel:09165109932"]').count()>0
      await admin.locator('[data-section=packages]').click();await admin.get_by_role('button',name='ویرایش عروس · عادی',exact=True).click();await admin.locator('#field-description').fill('توضیحات زنده عروس '+str(width));await admin.locator('#save-record').click();await admin.locator('#record-dialog').wait_for(state='hidden')
      await page.locator('#package-cards .package-turn').first.click()

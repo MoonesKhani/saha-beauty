@@ -181,8 +181,7 @@
   'use strict';
   if (window.__sahaRefinementsCleanup) window.__sahaRefinementsCleanup();
   const musicUrl = new URL('saha-quiet-bloom.mp3', document.currentScript.src).href;
-  let audio = null, pendingMusic = false, musicError = '', gameChoice = null;
-  const gameMessages = ['نتیجه نمایشی: گلبرگِ حال خوب سهمت شد ♡', 'نتیجه نمایشی: گلبرگِ تخفیف رو پیدا کردی ♡', 'نتیجه نمایشی: امروز نوبت درخشیدنته ✨'];
+  let audio = null, pendingMusic = false, musicError = '';
   const root = () => document.querySelector('.saha-premium');
   function text(node, value) { if (node && node.textContent !== value) node.textContent = value; }
   function sync() {
@@ -205,11 +204,7 @@
       button.title = playing ? 'قطع موسیقی بی‌کلام' : 'پخش موسیقی بی‌کلام';
     });
     text(app.querySelector('.music-feedback'), musicError);
-    app.querySelectorAll('[data-beauty-petal]').forEach(button => {
-      button.setAttribute('aria-pressed', String(gameChoice === Number(button.dataset.beautyPetal)));
-      button.disabled = gameChoice !== null;
-    });
-    text(app.querySelector('.beauty-game-result'), gameChoice === null ? '' : gameMessages[gameChoice]);
+
   }
   async function toggleMusic() {
     if (pendingMusic) return;
@@ -245,9 +240,6 @@
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
       return;
     }
-    const petal = target.closest('[data-beauty-petal]');
-    if (petal && gameChoice === null) { gameChoice = Number(petal.dataset.beautyPetal); sync(); return; }
-    if (target.closest('[data-beauty-reset]')) { gameChoice = null; sync(); return; }
     if (target.closest('[data-saha-demo-submit]')) { event.preventDefault(); window.location.assign('/booking.html'); }
   }
   function submit(event) {
@@ -256,7 +248,7 @@
   function clearDemo() { root()?.querySelectorAll('[data-saha-booking-demo]').forEach(form => form.reset()); }
   function visibility() { if (document.hidden && audio) audio.pause(); }
   function leave() { if (audio) audio.pause(); clearDemo(); }
-  // Hydration may recreate buttons; keep audio and non-sensitive game state in memory only.
+  // Hydration may recreate buttons; keep audio state in memory.
   const observer = new MutationObserver(sync);
   observer.observe(document.documentElement, {childList:true, subtree:true});
   document.addEventListener('click', click); document.addEventListener('submit', submit);

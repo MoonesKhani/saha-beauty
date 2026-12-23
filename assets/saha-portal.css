@@ -27,3 +27,9 @@
 .saha-admin .sidebar nav{flex-shrink:0}
 .saha-admin .nav-item{white-space:normal;line-height:1.55}
 @media(max-width:800px){.saha-admin .nav-item{white-space:nowrap}}
+.package-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;min-width:0;border:1px solid var(--line);border-radius:16px}
+.package-options label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:8px;border-radius:10px;font-size:13px}
+.package-options label:has(:checked){background:#f6e2eb;color:#802451}
+.package-options input[type=checkbox]{width:19px;height:19px;accent-color:#9c3465}
+#booking-alert{margin-block:10px;white-space:normal}
+.topbar-actions{flex-wrap:wrap}

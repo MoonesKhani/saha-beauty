@@ -11,7 +11,7 @@ const reservation=$('reservation-form');
 const bookingPolicy=reservation?fetch('/api/v1/booking/catalog',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('بررسی امکان رزرو انجام نشد.');return (await r.json()).requires_login===true;}):null;
 // Only known same-origin reservation pages are valid login return targets.
 function returnTarget(){
- try{const raw=new URLSearchParams(location.search).get('return_to');if(!raw)return null;if(raw==='/discounts.html')return raw;if(/^\/\?review=[a-zA-Z0-9_-]{1,60}$/.test(raw))return raw;const url=new URL(raw,location.origin);return url.origin===location.origin&&['/booking.html','/bridal.html','/birthday.html'].includes(url.pathname)?url.pathname+url.search:null;}catch{return null;}
+ try{const raw=new URLSearchParams(location.search).get('return_to');if(!raw)return null;if(/^\/\?review=[a-zA-Z0-9_-]{1,60}$/.test(raw))return raw;const url=new URL(raw,location.origin);return url.origin===location.origin&&['/booking.html','/bridal.html','/birthday.html'].includes(url.pathname)?url.pathname+url.search:null;}catch{return null;}
 }
 function loginUrl(){return '/login.html?return_to='+encodeURIComponent(location.pathname+location.search);}
 function redirectToLogin(){location.assign(loginUrl());}

@@ -92,3 +92,16 @@ def test_demo_disabled_by_default(tmp_path, monkeypatch):
     with TestClient(create_app(settings)) as locked:
         for path in ['/admin/demo', '/buffet?demo=1', '/playlist?demo=1', '/products?demo=1']:
             assert locked.get(path).status_code == 404
+
+
+def test_notice_only_on_confirmation(client):
+    data = dict(customer_name='مینا',phone='09121111111',service_code='04',staff_code='01',
+                starts_at='2027-01-11T10:00:00+03:30',ends_at='2027-01-11T11:00:00+03:30',status='pending')
+    row = post(client,'appointments',data).json()
+    path = '/api/v1/admin/booking-notifications'
+    assert not client.get(path,headers=H).json()['ids']
+    confirmed = put(client,'appointments',row,{**data,'status':'confirmed'})
+    assert confirmed.status_code == 200
+    assert client.get(path,headers=H).json()['ids'] == [row['id']]
+    assert client.post(path+'/seen',headers=H,json=[row['id']]).status_code == 200
+    assert not client.get(path,headers=H).json()['ids']

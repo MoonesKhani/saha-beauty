@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const $=s=>document.querySelector(s),param=new URLSearchParams(location.search).get('service'),single=param!==null;
+const $=s=>document.querySelector(s),param=new URLSearchParams(location.search).get('service'),single=param!==null&&param!=='mani-pedi';
 let packages=[],packageCode=new URLSearchParams(location.search).get('package'),quote=null,quoteGeneration=0,packageReady=false;
 let catalog=window.SahaReservationCatalog,live=false,batchLive=false,generation=0,saving=false,requestId=null,fingerprint=null;
 const chosen=new Set(),staff=new Map(),times=new Map(),repairCodes=['02','08','09'];
@@ -28,9 +28,25 @@ $('#reminder-toggle').addEventListener('click',()=>{try{const raw=JSON.parse(loc
 function selection(){
  $('#hair-services').replaceChildren();$('#other-services').replaceChildren();
  $('#service-selection').hidden=single&&!packageCode&&param!=='hair';
- const list=single&&!packageCode?catalog.services.filter(s=>param==='hair'?s.category==='مو':s.code===param):catalog.services;
+ const pair=['manicure','pedicure'];
+ const pairPage=param==='mani-pedi'&&!packageCode;
+ const list=catalog.services.filter(s=>{
+  if(pairPage)return pair.includes(s.code);
+  if(single&&!packageCode)return param==='hair'?s.category==='مو':s.code===param;
+  return s.code!=='07'||chosen.has('07');
+ });
+ $('#hair-services').closest('fieldset').hidden=pairPage;
+ const bundle=node('details',undefined,'nail-pair');
+ bundle.append(node('summary','مانیکور و پدیکور'));
+ bundle.open=pairPage||pair.some(code=>chosen.has(code));
+ const other=$('#other-services');
  if(single&&!packageCode&&param!=='hair'){chosen.clear();if(list.length)chosen.add(list[0].code);else $('#reservation-status').textContent='این خدمت در حال حاضر قابل انتخاب نیست؛ با سالن هماهنگ کن.';}
- for(const s of list){const label=node('label'),input=node('input');input.type=single&&!packageCode?'radio':'checkbox';input.name='service';input.value=s.code;input.checked=chosen.has(s.code);input.addEventListener('change',()=>{if(single&&!packageCode)chosen.clear();if(input.checked)chosen.add(s.code);else chosen.delete(s.code);renderChoices();availability();});label.append(input,document.createTextNode(s.name));$(s.category==='مو'?'#hair-services':'#other-services').append(label);}
+ for(const s of list){const label=node('label'),input=node('input');input.type=single&&!packageCode?'radio':'checkbox';input.name='service';input.value=s.code;input.checked=chosen.has(s.code);input.addEventListener('change',()=>{if(single&&!packageCode)chosen.clear();if(input.checked)chosen.add(s.code);else chosen.delete(s.code);renderChoices();availability();});label.append(input,document.createTextNode(s.name));if(pair.includes(s.code)){
+   if(!bundle.parentNode)other.append(bundle);
+   bundle.append(label);
+  }else if(s.category==='مو')$('#hair-services').append(label);
+  else other.append(label);
+ }
  $('#other-services').closest('fieldset').hidden=single&&!packageCode&&param==='hair';
  renderChoices();
 }
@@ -39,7 +55,7 @@ function renderChoices(){
  const host=$('#selected-services');host.replaceChildren();
  if(!services().length)host.append(node('p',single?'خدمت موردنظرت را انتخاب کن.':'خدمات موردنظرت را انتخاب کن.'));
  for(const s of services()){
-  const card=node('div',undefined,'reservation-choice');card.append(node('h3',s.name));
+  const card=node('div',undefined,'reservation-choice');card.append(node('h3',s.name));if(s.code==='hair-scalp'&&s.description)card.append(node('p',s.description,'muted'));
   const group=node('div',undefined,'specialist-options');group.setAttribute('role','group');group.setAttribute('aria-label','متخصص '+s.name);
   const eligible=catalog.team.filter(m=>Array.isArray(m.service_codes)&&m.service_codes.includes(s.code)&&(!['02','07','manicure','pedicure','toe-gel','nail-gel'].includes(s.code)||m.code==='02'));
   if(staff.has(s.code)&&!eligible.some(m=>m.code===staff.get(s.code)))staff.delete(s.code);
@@ -119,7 +135,9 @@ let publicSignature='',refreshingContent=false;
 async function refreshContent(){if(refreshingContent)return;refreshingContent=true;try{
  const [p,b]=await Promise.all([fetch('/api/v1/packages',{cache:'no-store'}),fetch('/api/v1/booking/catalog',{cache:'no-store'})]);if(!p.ok||!b.ok)return;
  const nextPackages=(await p.json()).items,nextCatalog=await b.json();if(!Array.isArray(nextPackages)||!Array.isArray(nextCatalog.services)||!Array.isArray(nextCatalog.team))return;
- const signature=JSON.stringify([nextPackages,nextCatalog]);if(signature===publicSignature)return;publicSignature=signature;const previousPackage=packages.find(p=>p.code===packageCode);packages=nextPackages;catalog=nextCatalog;const updatedPackage=packages.find(p=>p.code===packageCode);if(previousPackage&&!previousPackage.service_codes.length&&updatedPackage?.service_codes.length&&!chosen.size)updatedPackage.service_codes.forEach(c=>chosen.add(c));packageReady=true;live=catalog.enabled===true;batchLive=catalog.batch_enabled===true;
+ const signature=JSON.stringify([nextPackages,nextCatalog]);if(signature===publicSignature)return;publicSignature=signature;const previousPackage=packages.find(p=>p.code===packageCode);packages=nextPackages;catalog=nextCatalog;const updatedPackage=packages.find(p=>p.code===packageCode);if(previousPackage&&updatedPackage&&previousPackage.service_codes.length===chosen.size&&previousPackage.service_codes.every(c=>chosen.has(c))){
+   chosen.clear();updatedPackage.service_codes.forEach(c=>chosen.add(c));
+  }packageReady=true;live=catalog.enabled===true;batchLive=catalog.batch_enabled===true;
  for(const code of [...chosen])if(!catalog.services.some(s=>s.code===code)){chosen.delete(code);staff.delete(code);times.delete(code);}
  priceFingerprint='';quoteGeneration++;packageUI();selection();
 }catch(_){}finally{refreshingContent=false;}}

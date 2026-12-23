@@ -28,7 +28,7 @@ def test_catalog_preserves_real_landing_data(catalog_app):
     response = client.get('/api/v1/catalog')
     assert response.status_code == 200
     data = response.json()
-    assert len(data['services']) == len(expected['services']) + 9 and len(data['team']) == 9
+    assert len(data['services']) == len(expected['services']) + 10 and len(data['team']) == 9
     assert [(r['code'], r['name'], r['description']) for r in data['services'][:len(expected['services'])]] == [(r['code'], r['name'], r['description']) for r in expected['services']]
     assert client.get('/health/ready').json() == {'status': 'ok', 'database': 'ready'}
 
