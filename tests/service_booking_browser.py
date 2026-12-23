@@ -32,7 +32,7 @@ async def main():
      links=await page.locator('#services .svc').evaluate_all('(els)=>els.map(e=>e.getAttribute("href"))');assert set(links)=={'/booking.html?service=11','/booking.html?service=03','/booking.html?service=02'},links
      assert await page.locator('footer .saha-footer').count()==0
      assert 'تصاویر، تصویرسازی‌های تزئینی' not in await page.locator('#team').inner_text()
-     cards=page.locator('.team-member-card');assert await cards.count()==7
+     cards=page.locator('.team-member-card');assert await cards.count()==9
      bounds=await cards.first.bounding_box();assert bounds['height']<160,bounds
      await page.locator('#team').screenshot(path=f'/tmp/saha-team-compact-{width}.png',scale='css')
      await page.locator('.team-member-name').first.click();await page.locator('#team-profile-dialog').wait_for(state='visible');assert 'سهام شحیتی' in await page.locator('#team-profile-dialog').inner_text();assert page.url==base+'/'

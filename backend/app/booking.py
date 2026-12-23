@@ -131,7 +131,7 @@ def mount_booking(app,settings,session,require_admin):
   db.add(BookingPrice(request_id=str(data.request_id),selection=selection,quote=quote));return quote
  @app.get('/api/v1/booking/catalog')
  def catalog(db=Depends(session)):
-  return {'enabled':settings.booking_enabled and len(settings.admin_api_token)>=32,'requires_login':settings.booking_require_otp,'payment_enabled':False,'batch_enabled':True,'reviews_enabled':True,'services':[{'code':s.code,'name':s.name,'price_toman':s.price_toman,'category':'مو' if s.code.startswith('hair-') else 'سایر خدمات'} for s in db.scalars(select(Service).where(Service.is_active.is_(True),Service.code.not_in(['01','06'])).order_by(Service.sort_order))],'team':[{'code':s.code,'name':s.name,'role':s.role,'bio':s.bio,'parent_code':s.parent_code,'service_codes':[c for c in db.scalars(select(StaffExpertise.service_code).where(StaffExpertise.staff_code==s.code)) if c not in NAIL_CODES or s.code=='02']} for s in db.scalars(select(TeamMember).where(TeamMember.is_active.is_(True)).order_by(TeamMember.sort_order))]}
+  return {'enabled':settings.booking_enabled and len(settings.admin_api_token)>=32,'requires_login':settings.booking_require_otp,'payment_enabled':False,'batch_enabled':True,'reviews_enabled':True,'services':[{'code':s.code,'name':s.name,'description':s.description,'price_toman':s.price_toman,'category':'مو' if s.code.startswith('hair-') else 'سایر خدمات'} for s in db.scalars(select(Service).where(Service.is_active.is_(True),Service.code.not_in(['01','06'])).order_by(Service.sort_order))],'team':[{'code':s.code,'name':s.name,'role':s.role,'bio':s.bio,'parent_code':s.parent_code,'service_codes':[c for c in db.scalars(select(StaffExpertise.service_code).where(StaffExpertise.staff_code==s.code)) if c not in NAIL_CODES or s.code=='02']} for s in db.scalars(select(TeamMember).where(TeamMember.is_active.is_(True)).order_by(TeamMember.sort_order))]}
  @app.get('/api/v1/booking/availability')
  def availability(staff_code:str=Query(max_length=36),services:str=Query(max_length=600),day:date=Query(),db=Depends(session)):
   enabled();return {'slots':slots(db,staff_code,services.split(','),day),'timezone':'Asia/Tehran'}
@@ -209,11 +209,11 @@ def mount_booking(app,settings,session,require_admin):
   return {'status':'received','reference':identity,'published':False}
  @app.get('/api/v1/admin/booking-notifications',dependencies=[Depends(require_admin)])
  def notices(db=Depends(session)):
-  return {'ids':list(db.scalars(select(BookingNotice.appointment_id).where(BookingNotice.seen.is_(False))))}
+  return {'ids':list(db.scalars(select(BookingNotice.appointment_id).join(Appointment).where(BookingNotice.seen.is_(False),Appointment.status=='confirmed')))}
  @app.post('/api/v1/admin/booking-notifications/seen',dependencies=[Depends(require_admin)])
  def seen(ids:list[UUID],db=Depends(session)):
   if len(ids)>200:raise HTTPException(422,'حداکثر ۲۰۰ اعلان را انتخاب کنید.')
-  db.execute(update(BookingNotice).where(BookingNotice.appointment_id.in_([str(x) for x in ids])).values(seen=True));db.commit();return {'status':'saved'}
+  db.execute(update(BookingNotice).where(BookingNotice.appointment_id.in_([key for x in ids for key in (str(x),x.hex)])).values(seen=True));db.commit();return {'status':'saved'}
  @app.get('/api/v1/admin/scheduling/{staff_code}',dependencies=[Depends(require_admin)])
  def schedule(staff_code:str,db=Depends(session)):
   if not db.get(TeamMember,staff_code):raise HTTPException(404,'متخصص پیدا نشد.')

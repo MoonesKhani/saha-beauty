@@ -415,3 +415,5 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
  #services #service-cards.services-primary .svc h3{font-size:13px!important}
  #services #service-cards.services-primary .svc .service-price{font-size:10px!important}
 }
+#services #service-cards.services-expanded .svc[href$="service=hair-scalp"]{flex-basis:min(288px,80vw)!important}
+#services #service-cards .svc[href$="service=hair-scalp"] p[title]{-webkit-line-clamp:unset;overflow:auto;line-height:1.55!important}

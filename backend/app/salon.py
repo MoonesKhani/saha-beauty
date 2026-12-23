@@ -1,11 +1,9 @@
-"""Salon replies and one-use prizes on the existing persistent upload volume."""
+"""Salon replies and previously issued codes on the existing persistent upload volume."""
 from contextlib import contextmanager
 import fcntl
 import json
 import os
-import secrets
 import tempfile
-import time
 from typing import Literal
 from uuid import UUID
 
@@ -18,7 +16,6 @@ from .models import Consultation
 
 
 PAGES = {
-    '/discounts.html': 'تخفیف و شانس زیبایی ✨',
     '/gallery.html': 'گالری نمونه‌کارها',
     '/ai-consultation.html': 'مشاوره هوشمند · به‌زودی',
     '/invite.html': 'دعوت از دوست ♡',
@@ -42,21 +39,6 @@ class Reply(BaseModel):
     text: str = Field(min_length=1, max_length=1500, pattern=r'\S')
 
 
-class PrizeSettings(BaseModel):
-    rates: list[int] = Field(min_length=3, max_length=3)
-
-    def valid(self):
-        return all(1 <= n <= 100 for n in self.rates) or self.rates == [0, 0, 0]
-
-
-class Move(BaseModel):
-    position: int = Field(ge=0, le=8)
-
-
-class Choice(BaseModel):
-    position: int = Field(ge=0, le=2)
-
-
 def mount_salon(app, settings, session, require_admin):
     root = settings.gallery_upload_dir / '.salon'
     admin = [Depends(require_admin)]
@@ -68,7 +50,7 @@ def mount_salon(app, settings, session, require_admin):
             fcntl.flock(lock, fcntl.LOCK_EX)
             path = root / 'state.json'
             data = json.loads(path.read_text()) if path.exists() else {
-                'rates': [0, 0, 0], 'replies': {}, 'games': {}, 'prizes': {}}
+                'replies': {}, 'prizes': {}}
             before = json.dumps(data)
             yield data
             encoded = json.dumps(data)
@@ -90,7 +72,7 @@ def mount_salon(app, settings, session, require_admin):
     @app.get('/api/v1/salon/menu')
     def menu():
         with store() as data:
-            return {'pages': PAGES, 'links': data.get('links', list(PAGES)[:7])}
+            return {'pages': PAGES, 'links': [path for path in data.get('links', list(PAGES)[:6]) if path in PAGES]}
 
     @app.put('/api/v1/admin/salon/menu', dependencies=admin)
     def configure_menu(body: Menu):
@@ -127,15 +109,7 @@ def mount_salon(app, settings, session, require_admin):
     @app.get('/api/v1/admin/salon/prizes', dependencies=admin)
     def prizes():
         with store() as data:
-            return {'rates': data['rates'], 'items': list(reversed(data['prizes'].values()))}
-
-    @app.put('/api/v1/admin/salon/prizes', dependencies=admin)
-    def configure(body: PrizeSettings):
-        if not body.valid():
-            raise HTTPException(422, 'سه درصد از ۱ تا ۱۰۰ یا سه صفر وارد کن.')
-        with store() as data:
-            data['rates'] = body.rates
-        return body
+            return {'items': list(reversed(data['prizes'].values()))}
 
     @app.post('/api/v1/admin/salon/redeem/{code}', dependencies=admin)
     def redeem(code: str):
@@ -144,49 +118,4 @@ def mount_salon(app, settings, session, require_admin):
             if not prize or prize['used']:
                 raise HTTPException(409, 'کد نامعتبر است یا قبلاً استفاده شده.')
             prize['used'] = True
-            return prize
-
-    @app.get('/api/v1/salon/game')
-    def game(response: Response, request: Request, db=Depends(session)):
-        response.headers['Cache-Control'] = 'private, no-store'
-        user = session_customer(db, request) if settings.otp_enabled else None
-        with store() as data:
-            return {'active': bool(data['rates'][0]), 'logged': bool(user),
-                    'prize': data['prizes'].get(user.phone) if user else None}
-
-    @app.post('/api/v1/salon/game/start')
-    def start(phone=Depends(customer)):
-        with store() as data:
-            if phone in data['prizes'] or not data['rates'][0]:
-                raise HTTPException(409, 'جایزه جدیدی در دسترس نیست.')
-            now = time.time()
-            rates = data['rates'].copy()
-            secrets.SystemRandom().shuffle(rates)
-            data['games'] = {k:v for k,v in data['games'].items() if v['end'] + 600 > now}
-            turn = data['games'][phone] = {'end': now + 40, 'score': 0, 'rates': rates,
-                                           'position': secrets.randbelow(9)}
-            return {'position': turn['position'], 'seconds': 40}
-
-    @app.post('/api/v1/salon/game/tap')
-    def tap(move: Move, phone=Depends(customer)):
-        with store() as data:
-            turn = data['games'].get(phone)
-            if not turn or time.time() >= turn['end'] or turn['position'] != move.position:
-                raise HTTPException(409, 'این گل جابه‌جا شده است.')
-            turn['score'] += 1
-            turn['position'] = (move.position + 1 + secrets.randbelow(8)) % 9
-            return {'position': turn['position'], 'score': turn['score']}
-
-    @app.post('/api/v1/salon/game/claim')
-    def claim(choice: Choice, phone=Depends(customer)):
-        with store() as data:
-            if phone in data['prizes']:
-                return data['prizes'][phone]
-            turn = data['games'].get(phone)
-            if not turn or turn['score'] < 6 or not turn['end'] <= time.time() <= turn['end'] + 600:
-                raise HTTPException(409, 'دور بازی کامل نشده یا زمان انتخاب گذشته است.')
-            prize = {'code': secrets.token_hex(6).upper(), 'phone': phone,
-                     'percent': turn['rates'][choice.position], 'used': False}
-            data['prizes'][phone] = prize
-            del data['games'][phone]
             return prize

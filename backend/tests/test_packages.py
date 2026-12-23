@@ -82,7 +82,9 @@ def test_gallery_team_and_public_updates(client):
     assert c.delete('/api/v1/admin/gallery/'+row['id']+'?revision=1',headers=AUTH).status_code==200
     assert c.get('/api/v1/gallery').json()['items']==[]
     team=c.get('/api/v1/catalog').json()['team']
-    assert {m['name'] for m in team if m['parent_code']=='01'}=={'نرجس','ساجده'}
+    assert not any(m['parent_code']=='01' for m in team)
+    assert {'ساجده','معصومه صیدی'} <= {m['name'] for m in team}
+    assert not any(m['name']=='نرجس' for m in team)
     assert c.post('/api/v1/admin/team',headers=AUTH,json={'name':'دستیار تست','role':'دستیار','bio':'معرفی','parent_code':'unknown'}).status_code==422
 
 
@@ -137,3 +139,41 @@ def test_stale_quote_cannot_silently_change_price(client):
     r=c.post('/api/v1/booking/reservations',json={'request_id':str(uuid4()),'customer_name':'آزمون','phone':'09123456789','package_code':'bride-normal','quote_version':old,'service_codes':codes,'staff_code':'01','starts_at':str(day)+'T09:00:00+03:30'})
     assert r.status_code==409 and 'تغییر کرده' in r.json()['detail']
     with Session(c.app.state.engine) as db:assert list(db.scalars(select(Appointment)))==[]
+
+
+def test_salon_specialties_and_vip_update_once(client):
+    from backend.app.models import TeamMember, StaffExpertise
+    c, settings = client
+    # Simulate the pre-release catalog including custom prices and existing bookings' staff IDs.
+    with Session(c.app.state.engine) as db, db.begin():
+        db.delete(db.get(StaffExpertise, ('masoumeh-laser', '10')))
+        db.flush()
+        db.delete(db.get(TeamMember, 'masoumeh-laser'))
+        db.flush()
+        db.add(TeamMember(code='assistant-narges',name='نرجس',role='دستیار',bio='دستیار',
+                          sort_order=100,parent_code='01'))
+        db.get(TeamMember,'assistant-sajedeh').parent_code='01'
+        db.get(TeamMember,'01').bio='۱۰ سال'
+        bride = db.get(Package,'bride-vip')
+        bride.price_toman = 27100000
+        bride.service_codes = [*bride.service_codes,'hair-color','hair-braid']
+        db.get(Package,'engagement-vip').service_codes=['04','11']
+    seed_database(settings.database_url)
+    catalog = c.get('/api/v1/booking/catalog').json()
+    staff = {row['code']:row for row in catalog['team']}
+    assert 'assistant-narges' not in staff
+    assert '۱۵ سال' in staff['01']['bio']
+    assert {'03','04','facial'} <= set(staff['01']['service_codes'])
+    assert 'hair-updo' in staff['assistant-sajedeh']['service_codes']
+    assert not staff['assistant-sajedeh']['parent_code']
+    assert '10' in staff['masoumeh-laser']['service_codes']
+    assert 'hair-keratin' in staff['04']['service_codes']
+    with Session(c.app.state.engine) as db, db.begin():
+        bride = db.get(Package,'bride-vip')
+        assert bride.price_toman == 27100000
+        assert 'hair-color' not in bride.service_codes and 'hair-braid' in bride.service_codes
+        assert {'lens-lashes','pedicure','toe-gel'} <= set(db.get(Package,'engagement-vip').service_codes)
+        bride.service_codes = ['hair-color','04']
+    seed_database(settings.database_url)
+    with Session(c.app.state.engine) as db:
+        assert db.get(Package,'bride-vip').service_codes == ['hair-color','04']

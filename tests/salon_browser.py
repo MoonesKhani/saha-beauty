@@ -36,26 +36,33 @@ def check(base, token):
             assert before == card.evaluate('(c)=>[c.offsetWidth,c.offsetHeight]')
             if i == 0:
                 q('#packages').screenshot(path='/tmp/cards.png')
-        page.goto(base+'/discounts.html')
-        page.clock.install()
-        q('#play').click()
-        for _ in range(6):
-            q('#garden button:enabled').click()
-        page.clock.fast_forward(40500)
-        q('.beauty-petals').wait_for()
-        page.screenshot(path='/tmp/petals.png')
-        q('[data-beauty-petal="1"]').click()
-        expect(q('.beauty-game-result')).to_contain_text('گلبرگ')
-        print('services, fixed package dimensions and game passed',flush=True)
+        assert not q('a[href="/discounts.html"]').count()
+        assert page.request.get(base+'/discounts.html').status==404
+        for service, name in [('hair-updo','ساجده'), ('10','معصومه صیدی'), ('04','سهام شحیتی'),
+                              ('03','سهام شحیتی'), ('facial','سهام شحیتی'), ('hair-keratin','ندا عبدالخانی')]:
+            page.goto(base+'/booking.html?service='+service)
+            expect(q('.specialist-options')).to_contain_text(name)
+        page.goto(base+'/booking.html?service=mani-pedi')
+        expect(q('.nail-pair input')).to_have_count(2)
+        page.goto(base+'/booking.html?service=hair-scalp')
+        expect(q('.reservation-choice')).to_contain_text('ماساژ')
+        print('service filters and fixed package dimensions passed',flush=True)
         page = browser.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.set_default_timeout(12000)
         q = page.locator
         review = {'customer_name':'مینا','phone':'09123456789','message':'عالی بود','request_id':str(uuid4())}
         assert page.request.post(base+'/api/v1/reviews',data=review).ok
+        appointment=dict(customer_name='مینا',phone='09123456789',service_code='04',staff_code='01',
+                         starts_at='2027-06-22T13:00:00+03:30',ends_at='2027-06-22T14:00:00+03:30',status='confirmed')
+        assert page.request.post(base+'/api/v1/admin/appointments',data=appointment,
+                                 headers={'Authorization':'Bearer '+token}).ok
         page.goto(base+'/admin')
         q('#admin-token').fill(token)
         q('#login-form button').click()
+        q('#booking-alert').click()
+        expect(q('#records-body')).to_contain_text('09123456789')
+        expect(q('#booking-alert')).to_be_hidden()
         q('[data-section=consultations]').click()
         page.get_by_role('button',name='پاسخ',exact=True).first.click()
         q('dialog[open] textarea').fill('سپاس از شما')
@@ -70,12 +77,16 @@ def check(base, token):
         landing.locator('.saha-more summary').click()
         expect(landing.locator('.saha-more a[href="/login.html"]')).to_be_visible()
         landing.close()
-        q('[data-section=prizes]').click()
-        for i in range(3):
-            q('#dashboard-view input[type=number]').nth(i).fill(str(i+1))
-        page.get_by_text('ذخیره درصدها').click()
-        expect(q('#page-feedback')).to_contain_text('ذخیره شدند')
-        assert page.request.get(base+'/api/v1/salon/game').json()['active']
+        q('[data-section=packages]').click()
+        page.get_by_role('button',name='ویرایش عروس · VIP',exact=True).click()
+        color=q('[data-package-service="hair-color"]')
+        assert not color.is_checked()
+        color.check()
+        q('#field-price_toman').fill('25500000')
+        q('#save-record').click()
+        q('#record-dialog').wait_for(state='hidden')
+        package=next(item for item in page.request.get(base+'/api/v1/packages').json()['items'] if item['code']=='bride-vip')
+        assert package['price_toman']==25500000 and 'hair-color' in package['service_codes']
         q('[data-section=gallery]').click()
         q('#add-record').click()
         q('#field-title').fill('دوره شینیون')
@@ -86,7 +97,7 @@ def check(base, token):
         page.goto(base+'/certificates.html')
         expect(q('#gallery-grid h2')).to_have_text('دوره شینیون')
         assert not errors,errors
-        print('private reply, prize settings and published course passed')
+        print('private reply, package settings and published course passed')
 
 
 if __name__ == '__main__':

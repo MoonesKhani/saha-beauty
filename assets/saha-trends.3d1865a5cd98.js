@@ -13,7 +13,7 @@ function paint(){
   const card=node('article',undefined,'standalone-trend-card');card.append(node('span',data.categories.find(c=>c.id===item.category).label,'eyebrow'),node('h2',item.title),node('p',item.description));
   const like=node('button',likes[item.id]?'♥ پسندیدی':'♡ دوستش دارم','quiet-button');like.type='button';like.setAttribute('aria-pressed',String(!!likes[item.id]));
   like.addEventListener('click',()=>{likes[item.id]=!likes[item.id];like.setAttribute('aria-pressed',String(likes[item.id]));like.textContent=likes[item.id]?'♥ پسندیدی':'♡ دوستش دارم';try{localStorage.setItem(key,JSON.stringify(likes));}catch(_){notice('پسندت فعلاً فقط در همین صفحه می‌مونه؛ مرورگر اجازه ذخیره نداد.');}});
-  const contact=node('a','مشاوره با تیم سها ↗');contact.href='https://wa.me/989168285964';card.append(like,contact);root.append(card);
+  const contact=node('a','مشاوره با تیم سها ↗');contact.href='https://wa.me/989165109932';card.append(like,contact);root.append(card);
  }
 }
 notice('در حال آماده‌سازی پیشنهادها…');

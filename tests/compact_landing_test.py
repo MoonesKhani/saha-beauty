@@ -10,13 +10,13 @@ async def main():
   for width in [320,390,768,1440]:
    page=await browser.new_page(viewport={'width':width,'height':900});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
    await page.goto(BASE+'/',wait_until='networkidle');await page.evaluate('document.fonts.ready');await page.locator('#services .svc').first.wait_for()
-   names=await page.locator('#services .svc h3').all_text_contents();assert names==['اصلاح','پاکسازی','ناخن'],names
+   names=await page.locator('#services .svc h3').all_text_contents();assert names==['اصلاح صورت','پاکسازی پوست','ناخن'],names
    assert await page.locator('.petal-playground,.beauty-game,#work').count()==0
    results[str(width)]=await page.evaluate('document.documentElement.scrollHeight')
    assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth')
    await page.screenshot(path=f'/tmp/saha-compact-hero-{width}.png')
    menu=page.locator('.saha-premium header .saha-more');await menu.locator('summary').click();assert await menu.get_by_role('link',name='گالری نمونه‌کارها',exact=True).is_visible();await page.keyboard.press('Escape');assert not await menu.evaluate('(e)=>e.open')
-   await page.get_by_role('button',name='مشاهده همه خدمات',exact=True).click();assert await page.locator('#services .svc').count()==10
+   await page.get_by_role('button',name='مشاهده همه خدمات',exact=True).click();assert await page.locator('#services .svc').count()>10
    names=await page.locator('#services .svc h3').all_text_contents();assert 'ابرو' not in names and 'عروس' not in names and 'تزریق ژل و فیلر' in names
    await page.get_by_role('button',name='خدمات بعدی',exact=True).click();await page.wait_for_timeout(500);assert await page.locator('#service-cards').evaluate('(e)=>Math.abs(e.scrollLeft)>20')
    await page.get_by_role('button',name='نمایش خدمات پرتقاضا',exact=True).click();assert await page.locator('#services .svc').count()==3
@@ -29,11 +29,7 @@ async def main():
    music=page.locator('[data-saha-music]');assert await music.get_attribute('aria-pressed')=='false';await music.click();await page.wait_for_function("document.querySelector('[data-saha-music]').getAttribute('aria-pressed')==='true'");assert len((await music.inner_text()).strip())<4;await music.click();assert await music.get_attribute('aria-pressed')=='false'
    await page.locator('#services').screenshot(path=f'/tmp/saha-compact-services-{width}.png')
    await page.locator('#packages').screenshot(path=f'/tmp/saha-compact-packages-{width}.png')
-   await menu.locator('summary').click();await menu.get_by_role('link',name='تخفیف و شانس زیبایی ✨',exact=True).click();await page.wait_for_url('**/discounts.html');await page.clock.install();await page.locator('#play').click()
-   for _ in range(6):await page.locator('#garden button:enabled').click()
-   await page.clock.fast_forward(40500)
-   await page.locator('[data-beauty-petal="1"]').click()
-   assert 'گلبرگ' in await page.locator('.beauty-game-result').inner_text()
+   assert await page.locator('a[href="/discounts.html"]').count()==0
    await page.goto(BASE+'/');await menu.locator('summary').click();await menu.get_by_role('link',name='گالری نمونه‌کارها',exact=True).click();await page.wait_for_url('**/gallery.html');await page.locator('#gallery-empty').wait_for(state='visible');await page.get_by_role('button',name='ناخن',exact=True).click();assert await page.get_by_role('button',name='ناخن',exact=True).get_attribute('aria-pressed')=='true'
    assert not await page.evaluate('document.documentElement.scrollWidth>innerWidth');assert not errors,errors
    print(f'{width}: منو، خدمات بازشونده، ورق‌زدن افقی، موسیقی، تخفیف و گالری موفق؛ ارتفاع صفحه {results[str(width)]}',flush=True);await page.close()

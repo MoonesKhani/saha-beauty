@@ -4,6 +4,7 @@
     "name": "عروس · عادی",
     "category": "bride",
     "tier": "عادی",
+    "description": "عروس · عادی",
     "price_toman": 15000000,
     "service_codes": [
       "consultation",
@@ -11,14 +12,16 @@
       "hair-updo",
       "11"
     ],
-    "description": "عروس · عادی",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 1
   },
   {
     "code": "bride-vip",
     "name": "عروس · VIP",
     "category": "bride",
     "tier": "VIP",
+    "description": "عروس · VIP",
     "price_toman": 25000000,
     "service_codes": [
       "consultation",
@@ -26,17 +29,18 @@
       "hair-updo",
       "11",
       "hand-rejuvenation",
-      "02",
-      "hair-color"
+      "02"
     ],
-    "description": "عروس · VIP",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 2
   },
   {
     "code": "bride-cip",
     "name": "عروس · CIP",
     "category": "bride",
     "tier": "CIP",
+    "description": "عروس · CIP",
     "price_toman": 45000000,
     "service_codes": [
       "consultation",
@@ -51,44 +55,53 @@
       "toe-gel",
       "hair-color"
     ],
-    "description": "عروس · CIP",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 3
   },
   {
     "code": "engagement-normal",
     "name": "عروس عقدی · عادی",
     "category": "engagement",
     "tier": "عادی",
+    "description": "عروس عقدی · عادی",
     "price_toman": 8000000,
     "service_codes": [
       "04",
       "hair-updo",
       "11"
     ],
-    "description": "عروس عقدی · عادی",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 4
   },
   {
     "code": "engagement-vip",
     "name": "عروس عقدی · VIP",
     "category": "engagement",
     "tier": "VIP",
+    "description": "عروس عقدی · VIP",
     "price_toman": 15000000,
     "service_codes": [
       "04",
       "hair-updo",
       "11",
       "hand-rejuvenation",
-      "02"
+      "02",
+      "lens-lashes",
+      "pedicure",
+      "toe-gel"
     ],
-    "description": "عروس عقدی · VIP",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 5
   },
   {
     "code": "engagement-cip",
     "name": "عروس عقدی · CIP",
     "category": "engagement",
     "tier": "CIP",
+    "description": "عروس عقدی · CIP",
     "price_toman": 23000000,
     "service_codes": [
       "04",
@@ -99,51 +112,60 @@
       "lens-lashes",
       "facial"
     ],
-    "description": "عروس عقدی · CIP",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 6
   },
   {
     "code": "companion-normal",
     "name": "همراه عروس · عادی",
     "category": "companion",
     "tier": "عادی",
+    "description": "خدمات همراه عروس پس از تعریف در پنل مشخص می‌شود.",
     "price_toman": 3000000,
     "service_codes": [],
-    "description": "خدمات همراه عروس از پنل تعریف می‌شوند.",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 7
   },
   {
     "code": "companion-vip",
     "name": "همراه عروس · VIP",
     "category": "companion",
     "tier": "VIP",
+    "description": "خدمات همراه عروس پس از تعریف در پنل مشخص می‌شود.",
     "price_toman": 3500000,
     "service_codes": [],
-    "description": "خدمات همراه عروس از پنل تعریف می‌شوند.",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 8
   },
   {
     "code": "companion-cip",
     "name": "همراه عروس · CIP",
     "category": "companion",
     "tier": "CIP",
+    "description": "خدمات همراه عروس پس از تعریف در پنل مشخص می‌شود.",
     "price_toman": 4000000,
     "service_codes": [],
-    "description": "خدمات همراه عروس از پنل تعریف می‌شوند.",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 9
   },
   {
     "code": "birthday",
     "name": "پکیج تولد",
     "category": "birthday",
     "tier": "تولد",
+    "description": "مدل مو یا رنگ متناسب با سلیقه‌ات؛ میکاپ مناسب جشن و عکس؛ طراحی ناخن با رنگ دلخواه؛ امکان آمدن با دوستان (مراجعه گروهی).",
     "price_toman": null,
     "service_codes": [
       "hair-updo",
       "04",
       "02"
     ],
-    "description": "پکیج تولد",
-    "revision": 1
+    "is_active": true,
+    "revision": 1,
+    "sort_order": 10
   }
 ]

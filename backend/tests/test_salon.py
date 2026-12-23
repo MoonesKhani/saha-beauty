@@ -6,7 +6,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from backend.app import salon
 from backend.app.cli import upgrade_database
 from backend.app.config import Settings
 from backend.app.customer_auth import COOKIE
@@ -53,31 +52,11 @@ def test_private_reply(client):
     assert not c.get('/api/v1/salon/inbox').json()['items']
 
 
-def test_prizes(client, monkeypatch):
-    c = client
-    admin = '/api/v1/admin/salon/prizes'
-    game = '/api/v1/salon/game'
-    assert c.get(admin).status_code == 401
-    assert c.post(game+'/start').status_code == 401
-    assert c.put(admin, headers=AUTH, json={'rates':[0,2,3]}).status_code == 422
-    assert c.put(admin, headers=AUTH, json={'rates':[2,3,4]}).status_code == 200
-    login(c, PHONE)
-    move = c.post(game+'/start').json()
-    for _ in range(6):
-        move = c.post(game+'/tap', json={'position':move['position']}).json()
-    assert move['score'] == 6
-    assert c.post(game+'/claim', json={'position':1}).status_code == 409
-    now = time.time()
-    monkeypatch.setattr(salon, 'time', type('Clock', (), {'time':lambda:now+41}))
-    prize = c.post(game+'/claim', json={'position':1}).json()
-    assert prize['percent'] in [2,3,4]
-    assert c.post(game+'/claim', json={'position':0}).json() == prize
-    path = '/api/v1/admin/salon/redeem/'+prize['code']
-    assert c.post(path, headers=AUTH).status_code == 200
-    assert c.post(path, headers=AUTH).status_code == 409
-    assert c.post(game+'/start').status_code == 409
-    login(c, '09121111111')
-    assert c.get(game).json()['prize'] is None
+def test_game_removed(client):
+    assert '/discounts.html' not in client.get('/api/v1/salon/menu').json()['pages']
+    for action in ('start','tap','claim'):
+        assert client.post('/api/v1/salon/game/'+action,json={}).status_code==404
+    assert client.get('/discounts.html').status_code==404
 
 
 @pytest.mark.parametrize('kind,page',[('certificate','certificates'),('course','certificates'),('trend','trends'),('daily','daily')])
